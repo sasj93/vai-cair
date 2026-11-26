@@ -5,6 +5,11 @@
  * gira em espiral num perfil de poço gravitacional e cai por um buraco onde só passa uma por vez;
  * um tubo a leva à calha seguinte, logo abaixo.
  *
+ * No meio do percurso, no lugar de um funil, a CENTRÍFUGA: um disco inclinado para o centro, com pás, que
+ * gira rápido (a força centrífuga prende as bolinhas na parede de fora) e de tempos em tempos quase para —
+ * só então elas escorregam para o ralo do centro. Quem chega na frente fica girando até a próxima parada;
+ * o pelotão alcança, entra junto e a saída é sorteada pela física.
+ *
  * Saídas: amostras do eixo (com base local inclinada nas curvas), malhas de desenho e de colisão,
  * obstáculos (pinos, hélices, pistões, rebatedores, defletores, martelos, bate-estacas), largada,
  * chegada e a função de progresso (s, em metros, ao longo da pista).
@@ -86,7 +91,12 @@ function trechos() {
     { nome: "Ziguezague", L: 72, slope: 0.12, k: () => 0, w: () => 8, defletores: true },
     { nome: "Cortinas", L: 58, slope: 0.12, k: () => 0, w: de(8, 7, 5), cortinas: [0.22, 0.42, 0.62, 0.82] },
     { nome: "Escadaria", L: 72, slope: 0.14, k: () => 0, w: (u) => (u < 0.84 ? lerp(7, 8, suave(u * 6)) : lerp(8, 5.6, suave((u - 0.84) / 0.16))), degrau: 6.5 },
-    { nome: "Ralo", funil: { Rr: 9, rh: 0.74, D: 4.8, lado: -1 } },
+    // centrífuga: a 1,05 rad/s a força centrífuga prende as bolinhas na parede. A primeira a chegar gira 22 s
+    // sozinha (o pelotão alcança); depois freia em 1 s, fica 5 s quase parada (o lote escorrega para o ralo),
+    // acelera em 1,2 s e repete a cada 8 s enquanto houver bolinha. Inclinação de 12°; 6 pás; parede de 2 m, sem aba
+    // (a aba esconderia da câmera justamente as bolinhas grudadas na parede).
+    { nome: "Centrífuga", funil: { Rr: 8, rh: 0.74, D: 2, lado: -1,
+      centrifuga: { rHub: 1.7, inclin: 0.21, pas: 6, altPa: 0.8, parede: 2.0, wRapido: 1.05, wLento: 0.1, tPrimeira: 22, tRapido: 8, tFreia: 1.0, tLento: 5.0, tAcelera: 1.2 } } },
     { nome: "Martelos", L: 72, slope: 0.09, k: () => 0, w: de(7, 8, 4), martelos: [0.24, 0.5, 0.76] },
     { nome: "Pachinko", L: 58, slope: (u) => 0.1 + 0.3 * suave(u / 0.2) - 0.3 * suave((u - 0.82) / 0.18), k: () => 0, w: de(8, 12, 6),
       pinos: { ini: 9, ate: 0.8, passoL: 2.0, passoLat: 2.0, dentes: true } },
@@ -109,6 +119,50 @@ const CORES = {
   funil: [0.93, 0.925, 0.88], funil2: [0.11, 0.35, 0.27], tubo: [0.08, 0.27, 0.2],
 };
 
+// ---------- rotor da centrífuga ----------
+// Disco em anel inclinado para o centro + pás radiais, em coordenadas locais (origem no centro do funil, na
+// altura da borda). A física gira esse corpo; o desenho acompanha.
+function montarRotor(f) {
+  const CF = f.centrifuga, tg = Math.tan(CF.inclin), r0 = CF.rHub + 0.03, r1 = f.Rr - 0.1, nR = 14, nA = 120;
+  const yL = (r) => -tg * (f.Rr - r);
+  const des = novaMalha(), col = novaMalha(), cima = [0, 1, 0], baixo = [0, -1, 0];
+  const claro = [0.93, 0.925, 0.88], verde = [0.62, 0.78, 0.68];
+  const setor = (ang) => Math.floor((((ang % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / ((2 * Math.PI) / CF.pas) + 0.5) % 2;
+  const gT = [], gC = [], gB = [];
+  for (let j = 0; j <= nR; j++) {
+    const r = r0 + ((r1 - r0) * j) / nR, rowT = [], rowC = [], rowB = [];
+    for (let a = 0; a < nA; a++) {
+      const ang = (a / nA) * Math.PI * 2, x = Math.cos(ang) * r, z = Math.sin(ang) * r;
+      // anéis concêntricos finos no desenho: dá para ver o disco girando mesmo de longe
+      const faixaAnel = j % 4 === 3;
+      rowT.push(vert(des, [x, yL(r), z], faixaAnel ? CORES.funil2 : setor(ang) ? verde : claro));
+      rowC.push(vert(col, [x, yL(r), z]));
+      rowB.push(vert(des, [x, yL(r) - 0.28, z], CORES.casca));
+    }
+    gT.push(rowT); gC.push(rowC); gB.push(rowB);
+  }
+  for (let j = 0; j < nR; j++) for (let a = 0; a < nA; a++) {
+    const a2 = (a + 1) % nA;
+    tri(des, gT[j][a], gT[j][a2], gT[j + 1][a], cima); tri(des, gT[j][a2], gT[j + 1][a2], gT[j + 1][a], cima);
+    tri(col, gC[j][a], gC[j][a2], gC[j + 1][a], cima); tri(col, gC[j][a2], gC[j + 1][a2], gC[j + 1][a], cima);
+    tri(des, gB[j][a], gB[j][a2], gB[j + 1][a], baixo); tri(des, gB[j][a2], gB[j + 1][a2], gB[j + 1][a], baixo);
+  }
+  // bordas do disco (de dentro e de fora)
+  for (const [j, sinal] of [[0, -1], [nR, 1]]) for (let a = 0; a < nA; a++) {
+    const a2 = (a + 1) % nA, ang = ((a + 0.5) / nA) * Math.PI * 2, n = [Math.cos(ang) * sinal, 0, Math.sin(ang) * sinal];
+    tri(des, gT[j][a], gT[j][a2], gB[j][a], n); tri(des, gT[j][a2], gB[j][a2], gB[j][a], n);
+  }
+  // pás: retas do miolo até perto da parede, assentadas no disco inclinado
+  const pas = [], pr0 = CF.rHub + 0.2, pr1 = f.Rr - 0.2, rm = (pr0 + pr1) / 2, L = Math.hypot(pr1 - pr0, tg * (pr1 - pr0));
+  for (let k = 0; k < CF.pas; k++) {
+    const a = (k / CF.pas) * Math.PI * 2;
+    const X = norm([Math.cos(a), tg, Math.sin(a)]), Z = [-Math.sin(a), 0, Math.cos(a)], Y = norm(cross(Z, X));
+    const c = add([Math.cos(a) * rm, yL(rm), Math.sin(a) * rm], mul(Y, CF.altPa / 2));
+    pas.push({ pos: c, q: quatDaBase(X, Y, Z), meio: [L / 2, CF.altPa / 2, 0.1] });
+  }
+  return { origem: [f.centro[0], f.yRim, f.centro[2]], sinal: -f.lado, desenho: des, colisao: col, pas };
+}
+
 // ---------- construção ----------
 export function construirPista(opts = {}) {
   const DS = opts.ds || 0.4;
@@ -120,22 +174,28 @@ export function construirPista(opts = {}) {
   let x = 0, y = Y0, z = 0, h = 0, s = 0, runIni = 0, posFunil = false;
   for (const tr of TR) {
     if (tr.funil) {
-      const F = tr.funil, iE = pts.length - 1, E = pts[iE], hE = info[iE].h, wE = info[iE].w;
+      const F = tr.funil, CF = F.centrifuga, iE = pts.length - 1, E = pts[iE], hE = info[iE].h, wE = info[iE].w;
       runs.push({ i0: runIni, i1: iE });
       const floorY = E[1] + info[iE].off;
       const dir = [Math.cos(hE), 0, Math.sin(hE)], perp = [-Math.sin(hE), 0, Math.cos(hE)];
       const d = F.Rr - wE / 2 - 0.45;
-      const yRim = floorY - BORDA - 0.45;
+      const alturaBorda = CF ? CF.parede : BORDA;
+      const yRim = floorY - alturaBorda - 0.45;
       const centro = [E[0] + perp[0] * F.lado * d, yRim, E[2] + perp[2] * F.lado * d];
       // perfil: tigela perto da borda + poço gravitacional (gira cada vez mais rápido) e, nos últimos 2,2 m,
       // um cone reto de 39°: em parede inclinada duas bolinhas não conseguem se escorar sobre o buraco
       const rT = 2.2, sT = 0.8, Dw = F.D * 0.55;
       const hPoco = (r) => yRim - Dw * ((1 / r - 1 / F.Rr) / (1 / rT - 1 / F.Rr)) - TIGELA * (1 - Math.pow(r / F.Rr, 6));
       const hT = hPoco(rT);
-      const prof = (r) => (r >= rT ? hPoco(r) : hT - sT * (rT - r));
+      let prof = (r) => (r >= rT ? hPoco(r) : hT - sT * (rT - r));
+      if (CF) {
+        // centrífuga: disco reto inclinado para o centro (gira) e, no miolo, garganta fixa de 39° até o ralo
+        const tg = Math.tan(CF.inclin), hAnel = (r) => yRim - tg * (F.Rr - r), hHub = hAnel(CF.rHub);
+        prof = (r) => (r >= CF.rHub ? hAnel(r) : hHub - 0.81 * (CF.rHub - r));
+      }
       const yFuro = prof(F.rh), yOut = yFuro - 3.4;
       const sIn = info[iE].s + DS;
-      const f = { nome: tr.nome, ...F, centro, yRim, yFuro, yOut, sIn, sOut: sIn + L_FUNIL, iE, dir, perp, entrada: E, prof };
+      const f = { nome: tr.nome, ...F, ...(CF ? { D: yRim - yFuro } : {}), borda: alturaBorda, centro, yRim, yFuro, yOut, sIn, sOut: sIn + L_FUNIL, iE, dir, perp, entrada: E, prof };
       funis.push(f);
       secoes.push({ nome: tr.nome, s0: sIn, s1: sIn + L_FUNIL, tr, funil: f });
       // a próxima calha começa 2,5 m antes do centro (o chão cobre todo o tubo; a parede de trás fica fora dele)
@@ -255,8 +315,8 @@ export function construirPista(opts = {}) {
   // 6) funis: cone (poço gravitacional), borda, tubo de saída
   for (const f of funis) {
     const [cx, , cz] = f.centro, nA = 84, nR = 48;
-    const prof = f.prof;
-    const raio = (t) => f.rh + (f.Rr - f.rh) * Math.pow(1 - t, 2);
+    const prof = f.prof, CF = f.centrifuga;
+    const raio = CF ? (t) => f.rh + (CF.rHub - f.rh) * (1 - t) : (t) => f.rh + (f.Rr - f.rh) * Math.pow(1 - t, 2);
     const ptCone = (r, a, dy = 0) => [cx + Math.cos(a) * r, prof(r) + dy, cz + Math.sin(a) * r];
     const des = novaMalha(), col = novaMalha();
     const cima = [0, 1, 0], baixo = [0, -1, 0];
@@ -277,9 +337,9 @@ export function construirPista(opts = {}) {
       tri(des, gI[j][a], gI[j][a2], gI[j + 1][a], cima); tri(des, gI[j][a2], gI[j + 1][a2], gI[j + 1][a], cima);
       tri(col, gC[j][a], gC[j][a2], gC[j + 1][a], cima); tri(col, gC[j][a2], gC[j + 1][a2], gC[j + 1][a], cima);
     }
-    // casca de baixo
-    const gB = [];
-    for (let j = 0; j <= nR; j++) { const r = raio(j / nR), row = []; for (let a = 0; a < nA; a++) row.push(vert(des, ptCone(r, (a / nA) * Math.PI * 2, -0.32), CORES.casca)); gB.push(row); }
+    // casca de baixo (na centrífuga, a bacia inteira por baixo do rotor)
+    const gB = [], raioB = CF ? (t) => f.rh + (f.Rr - f.rh) * (1 - t) : raio, dB = CF ? -0.5 : -0.32;
+    for (let j = 0; j <= nR; j++) { const r = raioB(j / nR), row = []; for (let a = 0; a < nA; a++) row.push(vert(des, ptCone(r, (a / nA) * Math.PI * 2, dB), CORES.casca)); gB.push(row); }
     for (let j = 0; j < nR; j++) for (let a = 0; a < nA; a++) {
       const a2 = (a + 1) % nA;
       tri(des, gB[j][a], gB[j][a2], gB[j + 1][a], baixo); tri(des, gB[j][a2], gB[j + 1][a2], gB[j + 1][a], baixo);
@@ -288,21 +348,24 @@ export function construirPista(opts = {}) {
     const anel = (r, yy, c, m) => { const row = []; for (let a = 0; a < nA; a++) { const ang = (a / nA) * Math.PI * 2; row.push(vert(m, [cx + Math.cos(ang) * r, yy, cz + Math.sin(ang) * r], c)); } return row; };
     const faixa = (m, r1, r2, desejo) => { for (let a = 0; a < nA; a++) { const a2 = (a + 1) % nA, ang = ((a + 0.5) / nA) * Math.PI * 2; const dj = desejo(ang); tri(m, r1[a], r1[a2], r2[a], dj); tri(m, r1[a2], r2[a2], r2[a], dj); } };
     const paraDentro = (ang) => [-Math.cos(ang), 0, -Math.sin(ang)], paraFora = (ang) => [Math.cos(ang), 0, Math.sin(ang)];
-    const bIn0 = anel(f.Rr, f.yRim - 0.05, CORES.funil2, des), bIn1 = anel(f.Rr, f.yRim + BORDA, CORES.funil2, des);
+    const BD = f.borda, pe = CF ? 0.55 : 0.05;
+    const bIn0 = anel(f.Rr, f.yRim - pe, CORES.funil2, des), bIn1 = anel(f.Rr, f.yRim + BD, CORES.funil2, des);
     faixa(des, bIn0, bIn1, paraDentro);
-    const bTop0 = anel(f.Rr, f.yRim + BORDA, CORES.borda, des), bTop1 = anel(f.Rr + CASCA, f.yRim + BORDA, CORES.borda, des);
+    const bTop0 = anel(f.Rr, f.yRim + BD, CORES.borda, des), bTop1 = anel(f.Rr + CASCA, f.yRim + BD, CORES.borda, des);
     faixa(des, bTop0, bTop1, () => cima);
-    const bOut0 = anel(f.Rr + CASCA, f.yRim + BORDA, CORES.casca, des), bOut1 = anel(f.Rr + CASCA, f.yRim - 0.4, CORES.casca, des);
+    const bOut0 = anel(f.Rr + CASCA, f.yRim + BD, CORES.casca, des), bOut1 = anel(f.Rr + CASCA, f.yRim - 0.4 - pe, CORES.casca, des);
     faixa(des, bOut0, bOut1, paraFora);
-    const cIn0 = anel(f.Rr, f.yRim - 0.1, null, col), cIn1 = anel(f.Rr, f.yRim + BORDA, null, col);
+    const cIn0 = anel(f.Rr, f.yRim - 0.1 - pe, null, col), cIn1 = anel(f.Rr, f.yRim + BD, null, col);
     faixa(col, cIn0, cIn1, paraDentro);
-    // aba voltada para dentro: quem sobe pela parede é devolvido para o funil
-    const abaC0 = anel(f.Rr, f.yRim + BORDA, null, col), abaC1 = anel(f.Rr - 0.75, f.yRim + BORDA, null, col);
+    // aba voltada para dentro: quem sobe pela parede é devolvido para o funil (a centrífuga não tem: parede mais alta)
+    if (!CF) {
+    const abaC0 = anel(f.Rr, f.yRim + BD, null, col), abaC1 = anel(f.Rr - 0.75, f.yRim + BD, null, col);
     faixa(col, abaC0, abaC1, () => baixo);
-    const abaD0 = anel(f.Rr, f.yRim + BORDA - 0.02, CORES.funil2, des), abaD1 = anel(f.Rr - 0.75, f.yRim + BORDA - 0.02, CORES.funil2, des);
+    const abaD0 = anel(f.Rr, f.yRim + BD - 0.02, CORES.funil2, des), abaD1 = anel(f.Rr - 0.75, f.yRim + BD - 0.02, CORES.funil2, des);
     faixa(des, abaD0, abaD1, () => baixo);
-    const abaE0 = anel(f.Rr, f.yRim + BORDA + 0.06, CORES.borda, des), abaE1 = anel(f.Rr - 0.75, f.yRim + BORDA + 0.06, CORES.borda, des);
+    const abaE0 = anel(f.Rr, f.yRim + BD + 0.06, CORES.borda, des), abaE1 = anel(f.Rr - 0.75, f.yRim + BD + 0.06, CORES.borda, des);
     faixa(des, abaE0, abaE1, () => cima);
+    }
     // tubo de saída sob o buraco
     const rt = f.rh + 0.1, yT0 = f.yFuro + 0.05, yT1 = f.yFuro - 1.2; // tubo curto: depois, queda livre até a calha
     const tD0 = anel(rt + 0.08, yT0, CORES.tubo, des), tD1 = anel(rt + 0.08, yT1, CORES.tubo, des);
@@ -312,6 +375,7 @@ export function construirPista(opts = {}) {
     const tc0 = anel(rt, yT0 + 0.2, null, col), tc1 = anel(rt, yT1, null, col);
     faixa(col, tc0, tc1, paraDentro);
     f.desenho = des; f.colisao = col;
+    if (CF) f.rotor = montarRotor(f);
 
   }
 

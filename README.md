@@ -62,7 +62,7 @@ O detalhe está na página **Como calculamos** do próprio site.
 8. Ziguezague
 9. Cortinas (portinholas com dobradiça)
 10. Escadaria
-11. **Funil Ralo**
+11. **Centrífuga** (no meio exato do percurso: reagrupa o pelotão)
 12. Martelos (pêndulos)
 13. Pachinko
 14. Moinhos
@@ -81,11 +81,18 @@ Se as bolinhas empilham em arco sobre o buraco, o funil se desentope sozinho:
 - depois de 1,5 s sem ninguém passar, todas as bolinhas perto do buraco recebem um pulso de vibração juntas;
 - se ainda assim nada passa, a bolinha mais baixa atravessa a pilha por 0,9 s, colidindo só com o funil.
 
+**Centrífuga:** no lugar de um funil, um disco de 8 m de raio, inclinado 12° para o centro, com 6 pás. Ela serve para que ninguém dispare sozinho até a chegada.
+
+- Girando rápido (1,05 rad/s), a força centrífuga prende as bolinhas na parede de fora: elas giram sem parar, mas não descem.
+- A primeira a chegar gira sozinha por 22 s. Nesse tempo o pelotão alcança e entra.
+- Então a Centrífuga freia e fica 5 s quase parada. O lote inteiro escorrega para o ralo do centro, e quem passa primeiro é decidido pela física, não pela ordem de chegada. Enquanto houver bolinha dentro, o ciclo se repete a cada ~15 s.
+- Medido em 9 corridas: a distância de tempo entre o 1º e o 5º, que era de 7 a 25 s na entrada, cai para 1 a 7 s na saída. Quem entrou em 1º saiu em 1º em menos da metade das vezes.
+
 **Física:** [Rapier](https://rapier.rs) (WebAssembly), em passo fixo de 1/120 s.
 
 - As bolinhas têm colisão contínua, para não atravessar paredes.
 - As cortinas usam juntas de revolução de verdade.
-- Martelos, moinhos, hélices, pistões e bate-estacas são corpos cinemáticos.
+- Martelos, moinhos, hélices, pistões, bate-estacas e o rotor da Centrífuga são corpos cinemáticos.
 - As curvas são inclinadas no máximo 18°: mais que isso prende bolinha lenta no canto de dentro.
 
 **Câmeras:**

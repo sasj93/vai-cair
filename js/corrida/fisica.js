@@ -4,6 +4,8 @@
  * - Resistência do ar via amortecimento linear: dá velocidade terminal ~7 m/s nas descidas.
  * - Hélices, pistões, martelos e bate-estacas são corpos cinemáticos (movem-se por script e empurram as bolinhas).
  * - Funis: cone + borda + tubo como malha de colisão; o buraco do fundo só deixa passar uma bolinha por vez.
+ * - Centrífuga: rotor cinemático (disco inclinado + pás) que gira rápido e de tempos em tempos quase para;
+ *   só nessas paradas as bolinhas escorregam para o ralo. Reagrupa o pelotão no meio da corrida.
  * - Bolinha parada por muito tempo recebe um empurrão; bolinha que sai da pista volta ao eixo.
  */
 import { RAIO_BOLA, quatMul, quatEixoY, quatEixoZ } from "./pista.js";
@@ -90,6 +92,30 @@ export function criarCorrida(RAPIER, pista, times, opts = {}) {
     world.createImpulseJoint(RAPIER.JointData.revolute({ x: 0, y: 0, z: 0 }, { x: 0, y: c.meio[1], z: 0 }, { x: 1, y: 0, z: 0 }), ancora, body, true);
     return { c, body };
   });
+  const centrifugas = pista.funis.filter((f) => f.rotor).map((f) => {
+    const R = f.rotor;
+    const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(R.origem[0], R.origem[1], R.origem[2]));
+    world.createCollider(malha(R.colisao).setFriction(0.35).setRestitution(0.1), body);
+    for (const pa of R.pas) {
+      world.createCollider(RAPIER.ColliderDesc.cuboid(...pa.meio).setTranslation(pa.pos[0], pa.pos[1], pa.pos[2]).setRotation(pa.q).setFriction(0.25).setRestitution(0.25), body);
+    }
+    return { f, body, ang: 0, w: 0, fase: "gira", t0: null };
+  });
+  // Ciclo da centrífuga, contado a partir da chegada da PRIMEIRA bolinha: ela gira sozinha tPrimeira segundos
+  // (quem vem atrás tem esse tempo para alcançar e entrar no mesmo lote); depois freia, fica quase parada
+  // tLento segundos (o lote escorrega para o ralo, em ordem sorteada pela física) e acelera. Enquanto houver
+  // bolinha dentro, repete com tRapido segundos de giro. Vazia, só gira.
+  function giroCentrifuga(c, t) {
+    const C = c.f.centrifuga, suave = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+    if (c.t0 == null) return [C.wRapido, "gira"];
+    let u = t - c.t0;
+    if (u < C.tPrimeira) return [C.wRapido, "gira"];
+    u = (u - C.tPrimeira) % (C.tFreia + C.tLento + C.tAcelera + C.tRapido);
+    if (u < C.tFreia) return [C.wRapido + (C.wLento - C.wRapido) * suave(u / C.tFreia), "freia"];
+    if (u < C.tFreia + C.tLento) return [C.wLento, "parada"];
+    if (u < C.tFreia + C.tLento + C.tAcelera) return [C.wLento + (C.wRapido - C.wLento) * suave((u - C.tFreia - C.tLento) / C.tAcelera), "acelera"];
+    return [C.wRapido, "gira"];
+  }
   let portao = cinematico(pista.portao.pos, pista.portao.q);
   world.createCollider(RAPIER.ColliderDesc.cuboid(...pista.portao.meio), portao);
 
@@ -118,6 +144,19 @@ export function criarCorrida(RAPIER, pista, times, opts = {}) {
   }
 
   function atualizarCinematicos(t) {
+    for (const c of centrifugas) {
+      const dentro = bolas.filter((b) => !b.chegou && b.s >= c.f.sIn - 0.5 && b.s < c.f.sOut && !b.saiuDe).length;
+      if (c.t0 == null && dentro && estado.largou) c.t0 = t;
+      else if (c.t0 != null && !dentro && t - c.t0 > c.f.centrifuga.tPrimeira) c.t0 = null;
+      c.dentro = dentro;
+      const [w, fase] = giroCentrifuga(c, t);
+      if (fase !== c.fase) {
+        if (fase === "freia" && dentro) estado.eventos.push({ tipo: "centrifuga", t, nome: c.f.nome, dentro });
+        c.fase = fase;
+      }
+      c.w = w; c.ang += w * c.f.rotor.sinal * PASSO;
+      c.body.setNextKinematicRotation(quatEixoY(c.ang));
+    }
     for (const { h, body } of helices) body.setNextKinematicRotation(quatMul(h.q, quatEixoY(h.fase + h.vel * t)));
     for (const { m, body } of moinhos) body.setNextKinematicRotation(quatMul(m.q, quatEixoY(m.fase + m.vel * t)));
     for (const { m, body } of martelos) body.setNextKinematicRotation(quatMul(m.q, quatEixoZ(m.amp * Math.sin((2 * Math.PI * t) / m.periodo + m.fase))));
@@ -160,8 +199,11 @@ export function criarCorrida(RAPIER, pista, times, opts = {}) {
     b.i = pr.i; b.s = pr.s;
     // dentro do funil a superfície "segura" a bolinha (arrasto): a espiral se fecha em segundos, não em minutos
     const noFunil = !!pr.funil;
-    if (noFunil !== !!b.noFunil) { b.body.setLinearDamping(noFunil ? 0.18 : 0.05); b.noFunil = noFunil; }
-    if (pr.funil && b.body.translation().y < pr.funil.yFuro - 0.3) { pr.funil.ultimaPassagem = estado.t; pr.funil.acao = null; }
+    if (noFunil !== !!b.noFunil) { b.body.setLinearDamping(noFunil ? (pr.funil.rotor ? 0.06 : 0.18) : 0.05); b.noFunil = noFunil; }
+    if (pr.funil && b.body.translation().y < pr.funil.yFuro - 0.3) {
+      pr.funil.ultimaPassagem = estado.t; pr.funil.acao = null;
+      if (pr.funil.rotor && b.saiuDe !== pr.funil) { b.saiuDe = pr.funil; estado.eventos.push({ tipo: "escapou", t: estado.t, id: b.time.id, nome: pr.funil.nome }); }
+    }
     if (b.s > b.maxS) b.maxS = b.s;
     if (!estado.largou || b.chegou) return;
     if (b.maxS > b.sRef + 0.8) { b.sRef = b.maxS; b.ultimoAvanco = estado.t; }
@@ -176,7 +218,7 @@ export function criarCorrida(RAPIER, pista, times, opts = {}) {
         const giro = fz.lado > 0 ? 1 : -1;
         b.body.applyImpulse({ x: (-dz / l) * giro * 2.4 * m + (dx / l) * 0.6 * m, y: 1.2 * m, z: (dx / l) * giro * 2.4 * m + (dz / l) * 0.6 * m }, true);
         b.paradoFunil = 0; b.empurroes++; b.ultimoAvanco = estado.t;
-      } else if (estado.t - b.ultimoAvanco > 12 && pr.r >= 2) {
+      } else if (!fz.rotor && estado.t - b.ultimoAvanco > 12 && pr.r >= 2) {
         // girando na borda há muito tempo sem descer: um toque para dentro
         b.body.applyImpulse({ x: (-dx / l) * 1.4 * m, y: 0.3 * m, z: (-dz / l) * 1.4 * m }, true);
         b.empurroes++; b.ultimoAvanco = estado.t;
@@ -216,9 +258,10 @@ export function criarCorrida(RAPIER, pista, times, opts = {}) {
         const t = b.body.translation(), r = Math.hypot(t.x - fz.centro[0], t.z - fz.centro[2]);
         if (r < 2.0 && t.y > fz.yFuro - 0.2 && t.y < fz.yFuro + 2.8) perto.push({ b, t, r });
       }
-      if (perto.length < 2) { fz.acao = null; continue; }
+      if (perto.length < 2) { fz.acao = null; fz.juntasDesde = null; continue; }
       if (fz.ultimaPassagem == null) fz.ultimaPassagem = estado.t;
-      const desde = estado.t - Math.max(fz.ultimaPassagem, fz.tAcao || 0);
+      if (fz.juntasDesde == null) fz.juntasDesde = estado.t;
+      const desde = estado.t - Math.max(fz.ultimaPassagem, fz.tAcao || 0, fz.juntasDesde);
       if (!fz.acao && desde >= 1.5) {
         const giro = fz.lado > 0 ? 1 : -1;
         for (const { b, t, r } of perto) {
@@ -265,5 +308,5 @@ export function criarCorrida(RAPIER, pista, times, opts = {}) {
     });
   }
 
-  return { world, bolas, estado, passo, abrirPortao, classificacao, helices, pistoes, martelos, estacas, moinhos, cortinas, PASSO, get portaoAberto() { return !portao; } };
+  return { world, bolas, estado, passo, abrirPortao, classificacao, helices, pistoes, martelos, estacas, moinhos, cortinas, centrifugas, PASSO, get portaoAberto() { return !portao; } };
 }

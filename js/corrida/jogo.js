@@ -1,8 +1,8 @@
 /* Queda Livre 2027 — renderização (three.js), câmera, classificação ao vivo e narração. */
 import * as THREE from "../../vendor/three/three.module.js";
 import RAPIER from "../../vendor/rapier/rapier.mjs";
-import { construirPista, RAIO_BOLA } from "./pista.js?v=20261126c";
-import { criarCorrida, PASSO } from "./fisica.js?v=20261126d";
+import { construirPista, RAIO_BOLA } from "./pista.js?v=20261127a";
+import { criarCorrida, PASSO } from "./fisica.js?v=20261127a";
 
 const $ = (id) => document.getElementById(id);
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -143,7 +143,7 @@ function montarPista() {
       const e = pista.eixo[j], yj = e[1] + pista.info[j].off;
       if (yj < yTopo - 0.5 && Math.hypot(e[0] - x, e[2] - z) < pista.info[j].w / 2 + 1.2) return true;
     }
-    return pista.funis.some((f) => f !== funilProprio && f.yRim + 1.1 < yTopo && Math.hypot(f.centro[0] - x, f.centro[2] - z) < f.Rr + 1.6);
+    return pista.funis.some((f) => f !== funilProprio && f.yRim + f.borda < yTopo && Math.hypot(f.centro[0] - x, f.centro[2] - z) < f.Rr + 1.6);
   };
   // funis: cone com faixas em espiral, borda com aba, tubo e quatro pernas
   const matFunil = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.05 });
@@ -154,7 +154,7 @@ function montarPista() {
     g.setIndex(f.desenho.idx); g.computeVertexNormals();
     const mf = new THREE.Mesh(g, matFunil); mf.castShadow = true; mf.receiveShadow = true; scene.add(mf);
     for (let k = 0; k < 4; k++) {
-      const yTopo = f.prof(f.Rr * 0.92) - 0.35, h = yTopo - yChao;
+      const yTopo = f.prof(f.Rr * 0.92) - (f.rotor ? 0.6 : 0.35), h = yTopo - yChao;
       const desvio = [0, 0.25, -0.25, 0.5, -0.5, 0.7, -0.7].find((d) => {
         const a = Math.PI / 4 + k * Math.PI / 2 + d;
         return !pisaEmPista(f.centro[0] + Math.cos(a) * f.Rr * 0.92, f.centro[2] + Math.sin(a) * f.Rr * 0.92, yTopo, null, f);
@@ -235,8 +235,27 @@ function montarPista() {
 
 // obstáculos móveis (malhas sincronizadas com os corpos cinemáticos)
 const matMovel = new THREE.MeshStandardMaterial({ color: COR.lamp, roughness: 0.35, metalness: 0.15 });
-let malhasHelices = [], malhasPistoes = [], malhasMartelos = [], malhasEstacas = [], malhasMoinhos = [], malhasCortinas = [], malhaPortao = null, portaoDescendo = 0;
+let malhasHelices = [], malhasPistoes = [], malhasMartelos = [], malhasEstacas = [], malhasMoinhos = [], malhasCortinas = [], malhasRotores = [], malhaPortao = null, portaoDescendo = 0;
 function montarMoveis() {
+  malhasRotores = pista.funis.filter((f) => f.rotor).map((f) => {
+    const R = f.rotor, g = new THREE.Group();
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(R.desenho.pos, 3));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(R.desenho.cor, 3));
+    geo.setIndex(R.desenho.idx); geo.computeVertexNormals();
+    const disco = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.05 }));
+    disco.receiveShadow = true; disco.castShadow = true; g.add(disco);
+    const matPa = new THREE.MeshStandardMaterial({ color: 0x1c5a44, roughness: 0.45 }), matTopo = new THREE.MeshStandardMaterial({ color: COR.plate, roughness: 0.5 });
+    for (const pa of R.pas) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(pa.meio[0] * 2, pa.meio[1] * 2, pa.meio[2] * 2), matPa);
+      const topo = new THREE.Mesh(new THREE.BoxGeometry(pa.meio[0] * 2, 0.08, pa.meio[2] * 2 + 0.04), matTopo);
+      topo.position.y = pa.meio[1]; m.add(topo);
+      m.position.set(pa.pos[0], pa.pos[1], pa.pos[2]); m.quaternion.set(pa.q.x, pa.q.y, pa.q.z, pa.q.w);
+      m.castShadow = true; g.add(m);
+    }
+    g.position.set(R.origem[0], R.origem[1], R.origem[2]);
+    scene.add(g); return g;
+  });
   malhasHelices = pista.helices.map((h) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(h.meio[0] * 2, h.meio[1] * 2, h.meio[2] * 2), matMovel);
     const eixo = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.1, 16), new THREE.MeshStandardMaterial({ color: COR.ink }));
@@ -388,6 +407,7 @@ function narrar(html) {
   p.innerHTML = html; f.prepend(p);
   while (f.children.length > 3) f.lastElementChild.remove();
 }
+let centrifugaFreou = false;
 function lerEventos() {
   const ev = corrida.estado.eventos;
   for (; eventoLido < ev.length; eventoLido++) {
@@ -397,6 +417,12 @@ function lerEventos() {
       if (e.lugar === 1) narrar(`<b>${t.nome}</b> cruza a linha: ${fem(t) ? "campeã" : "campeão"} de 2027!`);
       else if (e.lugar > TIMES.length - 4) narrar(`<b>${t.nome}</b> chega em ${e.lugar}º e cai para a Série B.`);
       else if (e.lugar <= 4) narrar(`<b>${t.nome}</b> chega em ${e.lugar}º.`);
+    } else if (e.tipo === "centrifuga") {
+      narrar(`A <b>${e.nome}</b> freia com ${e.dentro} ${e.dentro > 1 ? "bolinhas" : "bolinha"} dentro: quem chegar primeiro ao ralo escapa.`);
+      centrifugaFreou = true;
+    } else if (e.tipo === "escapou" && centrifugaFreou) {
+      narrar(`<b>${porId[e.id].nome}</b> escapa primeiro da ${e.nome}.`);
+      centrifugaFreou = false;
     } else if (e.tipo === "fim") mostrarResultado();
   }
 }
@@ -638,7 +664,7 @@ for (let i = 0; i < NA; i += 2) {
   }
   for (const f of pista.funis) {
     if (f.yFuro <= chao[i] + 0.5) continue;
-    if (Math.hypot(EA[i][0] - f.centro[0], EA[i][2] - f.centro[2]) < f.Rr + 2) { t = Math.min(t, f.yFuro - 1.2 - chao[i]); so = Math.max(so, f.yRim + 1.1 + 1.8 - chao[i]); }
+    if (Math.hypot(EA[i][0] - f.centro[0], EA[i][2] - f.centro[2]) < f.Rr + 2) { t = Math.min(t, f.yFuro - 1.2 - chao[i]); so = Math.max(so, f.yRim + f.borda + 1.8 - chao[i]); }
   }
   teto[i] = t; sobre[i] = so;
   if (i + 1 < NA) { teto[i + 1] = t; sobre[i + 1] = so; }
@@ -692,16 +718,16 @@ function gruaDe(f) {
   const dist = ((f.Rr + 0.8) / Math.sin(meia)) * 1.02;
   const olhar = new THREE.Vector3(f.centro[0], f.yRim - f.D * 0.45, f.centro[2]);
   const amostras = [new THREE.Vector3(f.centro[0], f.yFuro + 0.5, f.centro[2])];
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, r = f.Rr * 0.72; amostras.push(new THREE.Vector3(f.centro[0] + Math.cos(a) * r, f.prof(r) + 0.6, f.centro[2] + Math.sin(a) * r)); }
+  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, r = f.rotor ? f.Rr - 0.5 : f.Rr * 0.72; amostras.push(new THREE.Vector3(f.centro[0] + Math.cos(a) * r, f.prof(r) + 0.5, f.centro[2] + Math.sin(a) * r)); }
   // de preferência do lado oposto à entrada: as bolinhas chegam pelo alto do quadro e giram na frente da câmera
   const base = Math.atan2(f.lado * f.perp[2], f.lado * f.perp[0]);
   let melhor = null;
-  for (const el of [1.12, 1.0, 1.25]) {
+  for (const el of f.rotor ? [1.25, 1.12, 1.38] : [1.12, 1.0, 1.25]) {
     for (const d of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.0, -2.0, 2.5, -2.5, Math.PI]) {
       const az = base + d;
       const pos = olhar.clone().add(new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)).multiplyScalar(dist));
       const vis = amostras.filter((a) => !tapado(pos, a, 0.5)).length;
-      const nota = vis * 10 - Math.abs(d) - Math.abs(el - 1.12) * 4 - (distGeometria(pos) < 3 ? 30 : 0);
+      const nota = vis * 10 - Math.abs(d) - Math.abs(el - (f.rotor ? 1.25 : 1.12)) * 4 - (distGeometria(pos) < 3 ? 30 : 0);
       if (!melhor || nota > melhor.nota) melhor = { nota, pos };
     }
   }
@@ -712,7 +738,7 @@ function gruaDe(f) {
 // enquanto a câmera está perto de um funil, ela não desce abaixo da borda dentro do raio da cuba
 // (e fora dele a exigência cai 0,9 m por metro: o caminho de entrada e saída vira um arco de grua)
 function sobreFunil(pos, f) {
-  const r = Math.hypot(pos.x - f.centro[0], pos.z - f.centro[2]), lim = f.Rr + 2.2, topo = f.yRim + 1.1 + 2.6;
+  const r = Math.hypot(pos.x - f.centro[0], pos.z - f.centro[2]), lim = f.Rr + 2.2, topo = f.yRim + f.borda + 2.6;
   const precisa = r < lim ? topo : topo - 0.9 * (r - lim);
   if (pos.y < precisa) pos.y = precisa;
 }
@@ -1051,7 +1077,13 @@ function candidatosTomada() {
   if (lid && pista.chegada.s - lid.s < 45) c.push({ id: "chegada", nota: 100, txt: "Reta final · " + lid.time.nome + " na frente", alvo: () => alvoFrente(liderEstavel()) });
   for (const f of pista.funis) {
     const dentro = ativos.filter((b) => b.s >= f.sIn && b.s < f.sOut);
-    if (dentro.length >= 3) c.push({ id: "funil-" + f.nome, nota: 58 + dentro.length * 2, txt: f.nome + " · " + dentro.length + " bolinhas girando",
+    const cf = f.rotor && (corrida.centrifugas || []).find((x) => x.f === f);
+    let nota = dentro.length >= 3 ? 58 + dentro.length * 2 : 0, txt = f.nome + " · " + dentro.length + " bolinhas girando";
+    if (cf && dentro.length) {
+      if (cf.fase === "freia" || cf.fase === "parada") { nota = 100; txt = f.nome + " freia: " + dentro.length + (dentro.length > 1 ? " bolinhas correm" : " bolinha corre") + " para o ralo"; }
+      else if (lid && dentro.includes(lid)) { nota = Math.max(nota, 62); txt = lid.time.nome + " preso na " + f.nome + " · o pelotão vem aí"; }
+    }
+    if (nota) c.push({ id: "funil-" + f.nome, nota, txt,
       alvo: () => {
         const d = corrida.bolas.filter((b) => !b.chegou && b.s >= f.sIn - 2 && b.s < f.sOut);
         const dd = d.filter((b) => b.s >= f.sIn);
@@ -1261,6 +1293,7 @@ function quadroAnimacao(agora) {
     corrida.pistoes.forEach(({ body }, k) => { const t = body.translation(), r = body.rotation(); malhasPistoes[k].position.set(t.x, t.y, t.z); malhasPistoes[k].quaternion.set(r.x, r.y, r.z, r.w); });
     const sinc = (lista, malhas) => lista.forEach(({ body }, k) => { const t = body.translation(), r = body.rotation(); malhas[k].position.set(t.x, t.y, t.z); malhas[k].quaternion.set(r.x, r.y, r.z, r.w); });
     sinc(corrida.martelos, malhasMartelos); sinc(corrida.estacas, malhasEstacas); sinc(corrida.moinhos, malhasMoinhos); sinc(corrida.cortinas, malhasCortinas);
+    (corrida.centrifugas || []).forEach((c, k) => { const r = c.body.rotation(); if (malhasRotores[k]) malhasRotores[k].quaternion.set(r.x, r.y, r.z, r.w); });
     if (portaoDescendo > 0 && malhaPortao.visible) {
       portaoDescendo += dt;
       const q = pista.quadro(pista.sPortao);
