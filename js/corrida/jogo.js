@@ -441,6 +441,17 @@ function trocarCamera(m) {
   document.querySelectorAll("[data-cam]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cam === m)));
 }
 document.querySelectorAll("[data-cam]").forEach((b) => b.addEventListener("click", () => trocarCamera(b.dataset.cam)));
+const barra = $("controles"), btnControles = $("btn-controles");
+let fecharBarra = null;
+function abrirControles(abrir) {
+  barra.classList.toggle("aberto", abrir);
+  btnControles.setAttribute("aria-expanded", String(abrir));
+  btnControles.setAttribute("aria-label", abrir ? "Esconder controles" : "Mostrar controles");
+  clearTimeout(fecharBarra);
+  if (abrir) fecharBarra = setTimeout(() => abrirControles(false), 6000);
+}
+btnControles.addEventListener("click", () => abrirControles(!barra.classList.contains("aberto")));
+["change", "click", "focusin"].forEach((ev) => barra.addEventListener(ev, () => { if (barra.classList.contains("aberto")) abrirControles(true); }));
 $("cam-sel").addEventListener("change", (e) => trocarCamera(e.target.value));
 $("vel-sel").addEventListener("change", (e) => {
   velocidade = Number(e.target.value);
@@ -611,11 +622,17 @@ function aplicar(pos, olhar, dt, k) {
 
 // ---------- Diretor: escolhe a melhor tomada, como numa transmissão de TV ----------
 const legendaEl = $("legenda");
+const TELA_PEQUENA = matchMedia("(max-width: 960px), (max-height: 560px)");
 const diretor = { tomada: null, desde: -99, proxTeste: 0, alterna: false };
 function legenda(txt) {
   if (!legendaEl) return;
   if (!txt) { legendaEl.hidden = true; return; }
-  if (legendaEl.dataset.txt !== txt) { legendaEl.dataset.txt = txt; legendaEl.innerHTML = "<b>" + txt + "</b>"; legendaEl.hidden = false; legendaEl.classList.remove("in"); void legendaEl.offsetWidth; legendaEl.classList.add("in"); }
+  if (legendaEl.dataset.txt !== txt) {
+    legendaEl.dataset.txt = txt; legendaEl.innerHTML = "<b>" + txt + "</b>"; legendaEl.hidden = false;
+    legendaEl.classList.remove("in", "sumiu"); void legendaEl.offsetWidth; legendaEl.classList.add("in");
+    clearTimeout(legendaEl._t);
+    if (TELA_PEQUENA.matches) legendaEl._t = setTimeout(() => legendaEl.classList.add("sumiu"), 4000);
+  }
 }
 function ativosOrdenados() { return corrida.classificacao().filter((b) => !b.chegou); }
 function candidatosTomada() {

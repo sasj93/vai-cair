@@ -163,3 +163,40 @@ body.corrida .crown { position: relative; }
   .legenda { max-width: 36%; }
   .hud-bottom .btn { padding: 8px 8px; }
 }
+
+/* ---------- celular: HUD enxuta (o 3D ocupa quase a tela toda) ---------- */
+.btn-controles { display: none; }
+@media (max-width: 960px), (max-height: 560px) {
+  body.corrida .crown { display: none; }
+  .race-title { display: none; }
+  .mini-logo { display: inline-block; pointer-events: auto; font: 900 16px/1 var(--f-display); color: var(--plate); text-decoration: none; }
+  .mini-logo b { color: var(--z4-soft); }
+  .hud-top { display: flex; align-items: center; gap: 8px; top: max(6px, env(safe-area-inset-top, 0px)); left: max(6px, env(safe-area-inset-left, 0px)); padding: 4px 8px; max-width: 56%; background: rgba(10, 31, 23, .82); }
+  .race-clock { margin: 0; gap: 6px; min-width: 0; }
+  .race-clock .num { font-size: 15px; min-width: 48px; padding: 2px 5px 0; }
+  .race-clock span:last-child { font-size: 11px; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .legenda { top: max(6px, env(safe-area-inset-top, 0px)); right: max(6px, env(safe-area-inset-right, 0px)); max-width: 42%; transition: opacity .6s; }
+  .legenda b { font-size: 12px; padding: 4px 7px 3px; box-shadow: inset 0 3px 0 var(--lamp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .legenda.sumiu { opacity: 0; }
+  .btn-controles { display: grid; place-items: center; position: absolute; left: max(6px, env(safe-area-inset-left, 0px)); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); width: 38px; height: 38px; border: 0; padding: 0; background: rgba(10, 31, 23, .85); color: var(--plate); cursor: pointer; z-index: 2; }
+  .btn-controles svg { width: 20px; height: 20px; }
+  .btn-controles[aria-expanded="true"] { background: var(--plate); color: var(--ink); }
+  .hud-bottom { display: none; left: calc(50px + env(safe-area-inset-left, 0px)); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); right: max(6px, env(safe-area-inset-right, 0px)); }
+  .hud-bottom.aberto { display: flex; animation: swapIn .3s var(--ease) both; }
+  .hud-bottom select, .sel-movel select, .pick-team-sel select { font-size: 13px; padding: 8px 6px; }
+  .hud-bottom .btn { font-size: 12px; padding: 8px 8px; }
+  .countdown b { font-size: 80px; }
+  .dica-toque { font-size: 14px; }
+}
+@media (max-width: 960px) and (orientation: portrait) {
+  .race { grid-template-rows: minmax(0, 1fr) 30dvh; }
+  .board-head { padding: 6px 10px 4px; }
+  .board-head h2 { font-size: 16px; }
+  .rank { --alt: 26px; padding: 0 8px; }
+  .rank li { left: 8px; right: 8px; grid-template-columns: 28px 18px minmax(0, 1fr) auto; column-gap: 6px; }
+  .rank li .p { font-size: 15px; }
+  .rank li .crest { width: 18px; height: 18px; }
+  .rank li .n { font-size: 13px; }
+  .rank li .gap { font-size: 12px; }
+  .rank .z4-line { left: 8px; right: 8px; height: 3px; }
+}

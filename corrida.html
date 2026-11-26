@@ -38,7 +38,10 @@
       <div class="race-clock"><span class="num" id="relogio">0:00</span><span id="trecho">Na largada</span></div>
     </div>
 
-    <div class="hud-bottom" role="toolbar" aria-label="Controles da corrida">
+    <button class="btn-controles" id="btn-controles" aria-expanded="false" aria-controls="controles" aria-label="Mostrar controles">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><path d="M14 4v6M8 14v6"/></svg>
+    </button>
+    <div class="hud-bottom" id="controles" role="toolbar" aria-label="Controles da corrida">
       <div class="seg" role="group" aria-label="Câmera">
         <button data-cam="diretor" aria-pressed="true" title="Escolhe sozinha a melhor tomada, como numa transmissão">Diretor</button>
         <button data-cam="pelotao" aria-pressed="false">Pelotão</button>
