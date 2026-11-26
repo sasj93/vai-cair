@@ -460,17 +460,6 @@ function trocarCamera(m) {
   document.querySelectorAll("[data-cam]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cam === m)));
 }
 document.querySelectorAll("[data-cam]").forEach((b) => b.addEventListener("click", () => trocarCamera(b.dataset.cam)));
-const barra = $("controles"), btnControles = $("btn-controles");
-let fecharBarra = null;
-function abrirControles(abrir) {
-  barra.classList.toggle("aberto", abrir);
-  btnControles.setAttribute("aria-expanded", String(abrir));
-  btnControles.setAttribute("aria-label", abrir ? "Esconder controles" : "Mostrar controles");
-  clearTimeout(fecharBarra);
-  if (abrir) fecharBarra = setTimeout(() => abrirControles(false), 6000);
-}
-btnControles.addEventListener("click", () => abrirControles(!barra.classList.contains("aberto")));
-["change", "click", "focusin"].forEach((ev) => barra.addEventListener(ev, () => { if (barra.classList.contains("aberto")) abrirControles(true); }));
 $("cam-sel").addEventListener("change", (e) => trocarCamera(e.target.value));
 $("vel-sel").addEventListener("change", (e) => {
   velocidade = Number(e.target.value);
@@ -822,7 +811,7 @@ const ESPIRAL = pista.secoes.find((x) => x.nome === "Espiral");
 const pesoEspiral = (x) => (!ESPIRAL ? 0 : Math.min(suaveE((x - ESPIRAL.s0 + 6) / 12), 1 - suaveE((x - ESPIRAL.s1 + 4) / 12)));
 
 const cam = {
-  s: 0, vs: { v: 0 }, back: 14, vb: { v: 0 }, alt: 8, va: { v: 0 }, lat: 0, vl: { v: 0 }, pf: 0, vpf: { v: 0 }, funil: null,
+  s: 0, vs: { v: 0 }, vFoco: 0, sFocoAnt: null, back: 14, vb: { v: 0 }, alt: 8, va: { v: 0 }, lat: 0, vl: { v: 0 }, pf: 0, vpf: { v: 0 }, funil: null,
   ext: 0, vext: { v: 0 }, extAlvo: 0, avanco: 0, vav: { v: 0 }, avancoAlvo: 0, proxVis: 0, livreHa: 0,
   pos: new THREE.Vector3(), vp: [{ v: 0 }, { v: 0 }, { v: 0 }], olhar: new THREE.Vector3(), vo: [{ v: 0 }, { v: 0 }, { v: 0 }],
   iniciada: false, encaixar: true, ultimoAlvo: null,
@@ -843,9 +832,9 @@ function aplicarSuave(pos, olhar, dt, tPos = 0.18, tOlhar = 0.24) {
 
 // corte com escurecimento (só quando o novo foco está longe demais para deslizar até ele)
 let cortando = false;
-function corte(acao) {
+function corte(acao, escurecer = true) {
   const el = $("corte");
-  if (simulando || !el || reduzMovimento) { acao(); return; }
+  if (simulando || !el || reduzMovimento || !escurecer) { acao(); return; }
   cortando = true; el.classList.add("on");
   setTimeout(() => { acao(); setTimeout(() => { el.classList.remove("on"); cortando = false; }, 60); }, 240);
 }
@@ -864,7 +853,7 @@ function conferirVisao(alvoPos, focos, dt) {
   cam.proxVis -= dt;
   if (cam.proxVis > 0 || !focos || !focos.length) return;
   cam.proxVis = 0.1;
-  const pos = cam.iniciada ? cam.pos : alvoPos, i = idxS(cam.s - cam.back);
+  const pos = cam.iniciada ? cam.pos : alvoPos, i = idxS(cam.s - cam.back), mag = Math.abs(cam.back);
   const tapaReal = todosTapados(pos, focos), tapaAlvo = todosTapados(alvoPos, focos);
   cam.dbg = (tapaReal ? "R" : "r") + (tapaAlvo ? "A" : "a");
   if (tapaReal && tapaAlvo) {
@@ -874,7 +863,7 @@ function conferirVisao(alvoPos, focos, dt) {
       if (!todosTapados(tE.copy(alvoPos).addScaledVector(cimaMundo, h), focos)) { cam.extAlvo = Math.min(22, cam.extAlvo + h); cam.dbg += " +" + h; return; }
     }
     cam.dbg += " avanca";
-    if (cam.back - cam.avancoAlvo > 3) cam.avancoAlvo = Math.min(cam.back - 2, cam.avancoAlvo + 3);
+    if (mag - cam.avancoAlvo > 3) cam.avancoAlvo = Math.min(mag - 2, cam.avancoAlvo + 3);
     else cam.extAlvo = Math.min(22, cam.extAlvo + 2);
     return;
   }
@@ -899,38 +888,53 @@ function cameraTrilho(alvoC, dt) {
   if (!elevPre && corrida) prepararElevacao();
   // tripé (câmera fixa): entra e sai por corte; parada no lugar, só gira para acompanhar
   if (alvoC.tripe) {
-    if (cam.tripe !== alvoC.tripe) { cam.tripe = alvoC.tripe; corte(() => { cam.iniciada = false; medidas.cortes++; medidas.porMotivo = medidas.porMotivo || {}; medidas.porMotivo["tripe"] = (medidas.porMotivo["tripe"] || 0) + 1; }); if (cortando) return; }
+    if (cam.tripe !== alvoC.tripe) { cam.tripe = alvoC.tripe; corte(() => { cam.iniciada = false; medidas.cortes++; medidas.porMotivo = medidas.porMotivo || {}; medidas.porMotivo["tripe"] = (medidas.porMotivo["tripe"] || 0) + 1; }, false); if (cortando) return; }
     cam.s = alvoC.s; cam.vs.v = 0;
     aplicarSuave(alvoC.tripe.pos, alvoC.olhar, dt, 0.18, 0.22);
     return;
   }
-  if (cam.tripe) { cam.tripe = null; const s = alvoC.s; corte(() => saltarPara(s, "sai-tripe")); if (cortando) return; }
+  if (cam.tripe) { cam.tripe = null; const s = alvoC.s; corte(() => saltarPara(s, "sai-tripe"), false); if (cortando) return; }
   const longe = alvoC.cortarAlem ?? 45;
-  if (cam.iniciada && (Math.abs(alvoC.s - cam.s) > longe || alvoC.s < cam.s - cam.back + 3)) { const s = alvoC.s, m = alvoC.s < cam.s ? "re" : "longe"; corte(() => saltarPara(s, m)); if (cortando) return; }
-  if (!cam.iniciada) cam.s = alvoC.s;
-  cam.s = amortecer(cam.s, alvoC.s, cam.vs, transicao > 0 ? 1.0 : 0.5, dt, 60);
+  // o foco passaria para trás da câmera (ou, na câmera de frente, para a frente dela)? corta.
+  const passa = cam.back >= 0 ? alvoC.s < cam.s - cam.back + 3 : alvoC.s > cam.s - cam.back - 3;
+  // virar de "atrás" para "de frente" (ou o contrário) é sempre corte: deslizando, a câmera passaria por cima da bolinha
+  const vira = Math.sign(alvoC.back || 1) !== Math.sign(cam.back || 1);
+  if (cam.iniciada && (Math.abs(alvoC.s - cam.s) > longe || passa || vira)) { const s = alvoC.s, m = vira ? "vira" : alvoC.s < cam.s ? "re" : "longe"; corte(() => saltarPara(s, m), m !== "vira"); if (cortando) return; }
+  if (!cam.iniciada) { cam.s = alvoC.s; cam.vFoco = 0; cam.sFocoAnt = null; }
+  // antecipação: soma a velocidade do foco ao alvo da mola, para a câmera não ficar para trás quando a
+  // bolinha acelera (na câmera de frente, sem isso a bolinha alcançava a câmera na ladeira)
+  if (cam.sFocoAnt != null && Math.abs(alvoC.s - cam.sFocoAnt) < 3) {
+    const v = limitar((alvoC.s - cam.sFocoAnt) / Math.max(dt, 1e-3), -5, 40);
+    cam.vFoco += (v - cam.vFoco) * Math.min(1, dt * 4);
+  }
+  cam.sFocoAnt = alvoC.s;
+  const tS = transicao > 0 ? 1.0 : 0.5;
+  cam.s = amortecer(cam.s, alvoC.s + cam.vFoco * tS, cam.vs, tS, dt, 60);
   cam.ext = amortecer(cam.ext, cam.extAlvo, cam.vext, cam.extAlvo > cam.ext ? 0.25 : 1.4, dt);
   cam.avanco = amortecer(cam.avanco, cam.avancoAlvo, cam.vav, 0.5, dt);
-  const wE = pesoEspiral(cam.s), b0 = alvoC.back * zoom;
-  const backAlvo = Math.max(1.2, Math.min(b0 + (Math.min(b0, 7) - b0) * wE, backMax ? backMax[idxS(cam.s)] : 99) - cam.avanco);
+  const wE = pesoEspiral(cam.s), sinal = alvoC.back < 0 ? -1 : 1, b0 = Math.abs(alvoC.back) * zoom;
+  const backAlvo = sinal * Math.max(1.2, Math.min(b0 + (Math.min(b0, 8) - b0) * wE, backMax ? backMax[idxS(cam.s)] : 99) - cam.avanco);
   cam.back = cam.encaixar ? backAlvo : amortecer(cam.back, backAlvo, cam.vb, 0.9, dt);
   let sc = cam.s - cam.back;
   // depois de um funil, a câmera nunca recua para debaixo da cuba (nem com o pelotão espalhado)
   const sf = alvoC.sf ?? cam.s, vfA = vistaFunil(cam.s), vfB = vistaFunil(sf);
   const vf = !vfA ? vfB : !vfB ? vfA : vfB.p > vfA.p ? vfB : vfA;
   for (const f of pista.funis) { const sL = livreDe.get(f); if (cam.s > f.sOut && sc < sL && sc > f.sIn - 1) sc = Math.min(cam.s, sL); }
+  // câmera de frente: espera na borda do próximo funil (a grua assume dali) e não passa do fim da pista
+  if (cam.back < 0) for (const f of pista.funis) if (cam.s < f.sIn && sc > f.sIn - 2) sc = Math.max(cam.s, f.sIn - 2);
+  sc = Math.min(sc, sAm[NA - 1] - 2);
   const i = idxS(sc);
   const P = pontoTrilho(sc, tA), P2 = pontoTrilho(sc + 1.2, tB);
   const a0 = alvoC.alt * zoom + inclina * 9;
-  let y = P.y + a0 + (6.5 - a0) * wE + elevacao(sc, cam.back) + cam.ext;
+  let y = P.y + a0 + (6.5 - a0) * wE + (cam.back > 0 ? elevacao(sc, cam.back) : 0) + cam.ext;
   y = Math.max(yMin[i], Math.min(y, yMax[i]));
   cam.alt = cam.encaixar ? y - P.y : amortecer(cam.alt, y - P.y, cam.va, 0.6, dt);
   cam.lat = cam.encaixar ? alvoC.lat || 0 : amortecer(cam.lat, alvoC.lat || 0, cam.vl, 0.9, dt);
   const dirx = P2.x - P.x, dirz = P2.z - P.z, l = Math.hypot(dirx, dirz) || 1;
   const pos = tC.copy(P).addScaledVector(cimaMundo, cam.alt);
   pos.x += (-dirz / l) * cam.lat; pos.z += (dirx / l) * cam.lat;
-  // olha um pouco à frente no trilho, puxado para onde as bolinhas de fato estão
-  const olhar = pontoTrilho(cam.s + 4, tD).addScaledVector(cimaMundo, 0.7).lerp(alvoC.olhar, alvoC.peso ?? 0.6);
+  // olha um pouco à frente no trilho (na câmera de frente, um pouco para trás), puxado para onde as bolinhas estão
+  const olhar = pontoTrilho(cam.s + (cam.back < 0 ? -3 : 4), tD).addScaledVector(cimaMundo, 0.7).lerp(alvoC.olhar, alvoC.peso ?? 0.6);
   if (giro) { const off = pos.clone().sub(olhar).applyAxisAngle(cimaMundo, giro); pos.copy(olhar).add(off); }
   // funil: mistura com a grua e mantém a câmera acima da borda
   if (vf) cam.funil = vf.f;
@@ -971,23 +975,58 @@ function alvoPelotao() {
   const lider = posDe(lista[0]);
   let lat = 0;
   for (const b of lista) if (s0 - b.s < 26) lat = Math.max(lat, Math.hypot(posDe(b).x - p.x, posDe(b).z - p.z) - Math.abs(b.s - sm));
-  const back = limitar(Math.max((s0 - sMin) * 0.7 + 9, lat * 1.5 + 5), 9, 28);
+  const back = limitar(Math.max((s0 - sMin) * 0.7 + 12, lat * 1.5 + 8), 12, 30);
   return { s: sm + 0.3 * (s0 - sm), sf: s0, olhar: p.lerp(lider, 0.25), back, alt: limitar(back * 0.6, 5.5, 14), lat: 0, peso: 0.55, focos: [lider] };
 }
 function alvoBola(b, perto = false) {
   const p = posDe(b);
-  return { s: b.s, sf: b.s, olhar: p, back: perto ? 7.5 : 9, alt: perto ? 5 : 6, lat: 0, peso: 0.7, focos: [p] };
+  return { s: b.s, sf: b.s, olhar: p, back: perto ? 11 : 12.5, alt: perto ? 6.5 : 7.5, lat: 0, peso: 0.7, focos: [p] };
+}
+// De frente: a câmera vai uns 14–19 m À FRENTE do líder, um pouco acima, olhando para trás; o quadro mostra o
+// líder e quem vem atrás dele (perseguidores com peso suave até 26 m, para ninguém entrar ou sair de repente).
+function alvoFrente(lid) {
+  const pl = posDe(lid), p = pl.clone(), focos = [pl];
+  let sw = 1, ultimo = 0;
+  for (const x of ativosOrdenados()) {
+    const g = lid.s - x.s;
+    if (x === lid || g < 0 || g > 26) continue;
+    const w = 0.7 * (1 - suaveE((g - 10) / 16));
+    if (w <= 0) continue;
+    p.addScaledVector(posDe(x), w); sw += w; ultimo = Math.max(ultimo, g * w / 0.7);
+    if (focos.length < 3) focos.push(posDe(x));
+  }
+  p.multiplyScalar(1 / sw);
+  const D = limitar(14 + ultimo * 0.25, 14, 19);
+  return { s: lid.s, sf: lid.s, olhar: p, back: -D, alt: limitar(D * 0.5, 7, 9.5), lat: 0, peso: 0.85, focos };
+}
+// líder "grudento": só troca quando o outro abre 1,5 m (senão a câmera fica pulando entre duas bolinhas coladas)
+function liderEstavel() {
+  const cl = corrida.classificacao(), novo = cl.find((x) => !x.chegou) || cl[0], atual = corrida.bolas.find((x) => x.time.id === cam.lider);
+  const b = atual && !atual.chegou && novo.s - atual.s < 1.5 ? atual : novo;
+  cam.lider = b.time.id;
+  return b;
+}
+function legendaModo() {
+  if (!corrida) return null;
+  if (modoCam === "panorama") return "Panorama da pista";
+  if (modoCam === "livre") return "Câmera livre";
+  const cl = corrida.classificacao(), lid = cl.find((x) => !x.chegou) || cl[0];
+  if (modoCam === "pelotao") return "Pelotão " + naSecao(lid.s);
+  if (modoCam === "time") { const b = corrida.bolas.find((x) => x.time.id === meuTime); return b ? "Meu time · " + b.time.nome : null; }
+  const b = corrida.bolas.find((x) => x.time.id === cam.lider) || lid;
+  return (modoCam === "frente" ? "De frente · " : "Líder · ") + b.time.nome;
 }
 function alvoPar(par) {
   const vivos = par.filter((b) => !b.chegou), l = vivos.length ? vivos : par;
-  const m = media(l), abre = l.length > 1 ? posDe(l[0]).distanceTo(posDe(l[1])) : 0, back = limitar(abre * 1.3 + 6, 7.5, 16);
-  return { s: Math.max(...l.map((b) => b.s)), olhar: m, back, alt: back * 0.62, lat: 0, peso: 0.8, focos: l.map(posDe) };
+  const m = media(l), abre = l.length > 1 ? posDe(l[0]).distanceTo(posDe(l[1])) : 0, back = limitar(abre * 1.3 + 9, 11, 18);
+  const D = limitar(back + 3, 14, 19);
+  return { s: Math.max(...l.map((b) => b.s)), olhar: m, back: -D, alt: limitar(D * 0.5, 7, 9.5), lat: 0, peso: 0.85, focos: l.map(posDe) };
 }
 // tomada lateral: só em trecho aberto e quase reto, e do lado em que a física diz que nada tapa
 function poseLateral(b, lado) {
   const i = idxS(b.s), P = pontoTrilho(b.s + 1.5, new THREE.Vector3()), P2 = pontoTrilho(b.s + 2.7, new THREE.Vector3());
-  const dx = P2.x - P.x, dz = P2.z - P.z, l = Math.hypot(dx, dz) || 1, lat = lado * (IA[i].w / 2 + 3.4);
-  return P.addScaledVector(cimaMundo, IA[i].parede + 4.2).add(new THREE.Vector3((-dz / l) * lat, 0, (dx / l) * lat));
+  const dx = P2.x - P.x, dz = P2.z - P.z, l = Math.hypot(dx, dz) || 1, lat = lado * (IA[i].w / 2 + 5.5);
+  return P.addScaledVector(cimaMundo, IA[i].parede + 5.5).add(new THREE.Vector3((-dz / l) * lat, 0, (dx / l) * lat));
 }
 function ladoLateral(b) {
   const i = idxS(b.s);
@@ -1001,12 +1040,11 @@ function ladoLateral(b) {
 }
 function alvoLateral(b, lado) {
   const p = posDe(b), i = idxS(b.s);
-  return { s: b.s + 1.5, olhar: p, back: 1.5, alt: IA[i].parede + 4.2, lat: lado * (IA[i].w / 2 + 3.4), peso: 0.85, focos: [p] };
+  return { s: b.s + 1.5, olhar: p, back: 2, alt: IA[i].parede + 5.5, lat: lado * (IA[i].w / 2 + 5.5), peso: 0.85, focos: [p] };
 }
 
 // ---------- Diretor: escolhe QUEM acompanhar; a câmera desliza até lá (ou corta, se for longe) ----------
 const legendaEl = $("legenda");
-const TELA_PEQUENA = matchMedia("(max-width: 960px), (max-height: 560px)");
 const diretor = { tomada: null, desde: -99, proxTeste: 0, alterna: false, ladoPref: 1 };
 // "no Redemoinho", "na Espiral", "nos Martelos"…
 const ARTIGO = { Redemoinho: "no", Trampolim: "no", Salto: "no", "Salto final": "no", Pouso: "no", "Pouso final": "no", Ziguezague: "no", Ralo: "no", Pachinko: "no", "Buraco Negro": "no", Voo: "no", Martelos: "nos", Moinhos: "nos", Pistões: "nos", Rebatedores: "nos", Hélices: "nas", Cortinas: "nas", Curvas: "nas" };
@@ -1016,9 +1054,7 @@ function legenda(txt) {
   if (!txt) { legendaEl.hidden = true; legendaEl.dataset.txt = ""; return; }
   if (legendaEl.dataset.txt !== txt) {
     legendaEl.dataset.txt = txt; legendaEl.innerHTML = "<b>" + txt + "</b>"; legendaEl.hidden = false;
-    legendaEl.classList.remove("in", "sumiu"); void legendaEl.offsetWidth; legendaEl.classList.add("in");
-    clearTimeout(legendaEl._t);
-    if (TELA_PEQUENA.matches) legendaEl._t = setTimeout(() => legendaEl.classList.add("sumiu"), 4000);
+    legendaEl.classList.remove("in"); void legendaEl.offsetWidth; legendaEl.classList.add("in");
   }
 }
 function candidatosTomada() {
@@ -1030,7 +1066,7 @@ function candidatosTomada() {
   }
   const ev1 = est.eventos.find((e) => e.tipo === "chegada" && e.lugar === 1);
   if (ev1 && est.t - ev1.t < 4) { const vb = corrida.bolas.find((b) => b.time.id === ev1.id); c.push({ id: "vencedor", nota: 150, txt: vb.time.nome + " vence a corrida!", alvo: () => alvoBola(vb) }); }
-  if (lid && pista.chegada.s - lid.s < 45) c.push({ id: "chegada", nota: 100, txt: "Reta final · " + lid.time.nome + " na frente", alvo: () => alvoBola(ativosOrdenados()[0] || lid) });
+  if (lid && pista.chegada.s - lid.s < 45) c.push({ id: "chegada", nota: 100, txt: "Reta final · " + lid.time.nome + " na frente", alvo: () => alvoFrente(liderEstavel()) });
   for (const f of pista.funis) {
     const dentro = ativos.filter((b) => b.s >= f.sIn && b.s < f.sOut);
     if (dentro.length >= 3) c.push({ id: "funil-" + f.nome, nota: 58 + dentro.length * 2, txt: f.nome + " · " + dentro.length + " bolinhas girando",
@@ -1067,6 +1103,7 @@ function candidatosTomada() {
   const n = cl.length;
   if (n >= 17 && !cl[n - 5].chegou && !cl[n - 4].chegou && cl[n - 5].s - cl[n - 4].s < 1.8) { const par = [cl[n - 5], cl[n - 4]]; c.push({ id: "z4-" + par[0].time.id + par[1].time.id, nota: 50, txt: "Briga contra o Z4: " + par[0].time.nome + " × " + par[1].time.nome, alvo: () => alvoPar(par) }); }
   if (lid) {
+    c.push({ id: "frente", nota: 23, txt: lid.time.nome + " puxa a fila " + naSecao(lid.s), alvo: () => alvoFrente(liderEstavel()) });
     c.push({ id: "pelotao", nota: diretor.alterna ? 20 : 22, txt: "Pelotão " + naSecao(lid.s), alvo: () => alvoPelotao() });
     c.push({ id: "lider", nota: diretor.alterna ? 22 : 20, txt: lid.time.nome + " lidera " + naSecao(lid.s), alvo: () => alvoBola(ativosOrdenados()[0] || lid) });
     const lado = ladoLateral(lid);
@@ -1086,7 +1123,7 @@ function cameraDiretor(dt) {
     if (!atual || (!aindaVale && idade > 1.5)) escolha = melhor;
     else if (melhor && melhor.id !== atual.id && melhor.nota >= 100 && idade > 1.5 && !(aindaVale && aindaVale.nota >= melhor.nota)) escolha = melhor;
     else if (melhor && melhor.id !== atual.id && melhor.nota > (aindaVale ? aindaVale.nota : 0) + 5 && idade > 6) escolha = melhor;
-    else if (idade > 12 && cands.length > 1) { diretor.alterna = !diretor.alterna; diretor.ladoPref = -diretor.ladoPref; escolha = cands.find((c) => c.id !== atual.id) || melhor; }
+    else if (idade > 16 && cands.length > 1) { diretor.alterna = !diretor.alterna; diretor.ladoPref = -diretor.ladoPref; escolha = cands.find((c) => c.id !== atual.id) || melhor; }
     if (escolha && (!atual || escolha.id !== atual.id)) { diretor.tomada = escolha; diretor.desde = t; transicao = 1.4; }
     else if (aindaVale) diretor.tomada = aindaVale;
     if (!diretor.tomada) diretor.tomada = melhor;
@@ -1098,7 +1135,7 @@ function cameraDiretor(dt) {
 function atualizarCamera(dt) {
   relogioCam += dt;
   if (transicao > 0) transicao -= dt;
-  if (modoCam !== "diretor") legenda(null);
+  if (modoCam !== "diretor") legenda(legendaModo());
   if (modoCam === "diretor") return cameraDiretor(dt);
   if (modoCam === "livre") {
     const vel = (teclas.has("shift") ? 60 : 18) * dt;
@@ -1120,22 +1157,15 @@ function atualizarCamera(dt) {
     aplicarSuave(centroPista.clone().add(new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)).multiplyScalar(dist)), centroPista, dt, 0.9, 0.9);
     return;
   }
-  if (modoCam === "lider" || modoCam === "time") {
+  if (modoCam === "lider" || modoCam === "time" || modoCam === "frente") {
     const est = corrida.estado;
     if (!est.largou || est.t - est.tLargada < 5) {
       const m = media(corrida.bolas);
       cameraTrilho({ s: est.largou ? alvoPelotao().s : pista.sPortao - 1, olhar: m, back: 20, alt: 11, lat: 0, peso: 0.5, focos: [m] }, dt);
       return;
     }
-    const cl = corrida.classificacao();
-    let b;
-    if (modoCam === "time") b = corrida.bolas.find((x) => x.time.id === meuTime) || cl[0];
-    else {
-      const novo = cl.find((x) => !x.chegou) || cl[0], atual = corrida.bolas.find((x) => x.time.id === cam.lider);
-      b = atual && !atual.chegou && novo.s - atual.s < 1.5 ? atual : novo;
-      cam.lider = b.time.id;
-    }
-    cameraTrilho(alvoBola(b, true), dt);
+    const b = modoCam === "time" ? corrida.bolas.find((x) => x.time.id === meuTime) || corrida.classificacao()[0] : liderEstavel();
+    cameraTrilho(modoCam === "frente" ? alvoFrente(b) : alvoBola(b, true), dt);
     return;
   }
   cameraTrilho(alvoPelotao(), dt);
@@ -1273,7 +1303,7 @@ function quadroAnimacao(agora) {
     await montarBolas();
     window.__corridaOk = true;
     $("carregando").hidden = true;
-    if (TOQUE) { const d = $("dica-toque"); d.hidden = false; setTimeout(() => { d.hidden = true; }, 6500); }
+    if (TOQUE) { const d = $("dica-toque"); d.hidden = false; d.addEventListener("click", () => { d.hidden = true; }); setTimeout(() => { d.hidden = true; }, 7000); }
     novaCorrida();
     requestAnimationFrame(quadroAnimacao);
   } catch (e) {

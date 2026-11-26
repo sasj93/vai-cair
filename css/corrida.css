@@ -1,39 +1,74 @@
 /* Queda Livre — página da corrida. Mesmo mundo do placar: chapa verde, placas creme,
-   âmbar só para o que está ao vivo/em movimento, vermelho só para o Z4. */
+   âmbar só para o que está ao vivo/em movimento, vermelho só para o Z4.
+   A imagem da câmera é sagrada: nada fica por cima dela. Título, relógio e legenda moram
+   numa faixa acima; câmeras e velocidade numa faixa abaixo; time e "nova corrida" em cima
+   da classificação. */
 
-body.corrida { height: 100vh; overflow: hidden; }
+body.corrida { height: 100vh; height: 100dvh; overflow: hidden; }
 body.corrida .crown { position: relative; }
-.race { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 4px; background: var(--plate); }
 
-.stage { position: relative; min-width: 0; min-height: 0; background: var(--crown); overflow: hidden; }
+.race {
+  flex: 1; min-height: 0; display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "barra acoes" "palco board" "ctrl board";
+  column-gap: 4px; background: var(--plate);
+}
+
+/* ---------- faixa de cima ---------- */
+.race-bar { grid-area: barra; min-width: 0; display: flex; align-items: center; gap: 18px; padding: 10px 16px; background: var(--board); }
+.mini-logo { display: none; font: 900 18px/1 var(--f-display); color: var(--plate); text-decoration: none; white-space: nowrap; }
+.mini-logo b { color: var(--z4-soft); }
+.race-title { flex: none; font: 900 32px/0.9 var(--f-display); text-transform: uppercase; color: var(--plate); white-space: nowrap; }
+.race-title span { color: var(--lamp); }
+.race-clock { flex: none; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.race-clock .num { background: var(--plate); color: var(--ink); font-size: 24px; padding: 4px 9px 1px; min-width: 76px; text-align: center; }
+.race-clock span:last-child { font: 700 14px/1.1 var(--f-cond); letter-spacing: .1em; text-transform: uppercase; color: var(--on-board); white-space: nowrap; }
+
+/* legenda do Diretor: placa creme com a faixa âmbar, na ponta direita da faixa */
+.legenda { margin-left: auto; min-width: 0; display: flex; justify-content: flex-end; }
+.legenda[hidden] { display: none; }
+.legenda b { display: block; min-width: 0; max-width: 100%; background: var(--plate); color: var(--ink); font: 900 22px/1.05 var(--f-display); text-transform: uppercase; padding: 7px 12px 5px; box-shadow: inset 0 4px 0 var(--lamp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.legenda.in b { animation: legendaEntra .45s var(--ease) both; }
+@keyframes legendaEntra { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- palco: só a imagem ---------- */
+.stage { grid-area: palco; position: relative; min-width: 0; min-height: 0; background: var(--crown); overflow: hidden; }
 #palco { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
 #palco:active { cursor: grabbing; }
-
-.hud-top { position: absolute; left: 20px; top: 18px; pointer-events: none; max-width: min(540px, 60%); background: rgba(10, 31, 23, .9); padding: 16px 18px 14px; }
-.race-title { font: 900 clamp(40px, 4.6vw, 64px)/0.9 var(--f-display); text-transform: uppercase; color: var(--plate); }
-.race-title span { color: var(--lamp); }
-.race-sub { margin-top: 8px; font-size: 15px; color: var(--on-board-2); max-width: 44ch; }
-.race-clock { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
-.race-clock .num { background: var(--plate); color: var(--ink); font-size: 30px; padding: 4px 10px 2px; min-width: 92px; text-align: center; }
-.race-clock span:last-child { font: 700 15px/1.1 var(--f-cond); letter-spacing: .1em; text-transform: uppercase; color: var(--on-board); }
-
-.hud-bottom { position: absolute; left: 24px; right: 24px; bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.hud-bottom .seg { background: rgba(10, 31, 23, .92); }
-.pick-team-sel { display: inline-flex; align-items: center; gap: 8px; background: rgba(10, 31, 23, .92); padding: 4px 4px 4px 12px; font: 600 14px/1 var(--f-cond); letter-spacing: .08em; text-transform: uppercase; color: var(--on-board-2); }
-.pick-team-sel select { font: 700 15px/1 var(--f-cond); text-transform: uppercase; letter-spacing: .04em; background: var(--plate); color: var(--ink); border: 0; padding: 9px 10px; }
-.hint { margin-left: auto; font-size: 13px; color: var(--on-board-2); background: rgba(10, 31, 23, .9); padding: 8px 12px; pointer-events: none; }
-
+/* corte de câmera: mergulho curto no escuro (só a imagem escurece) */
+.corte { position: absolute; inset: 0; background: var(--crown); opacity: 0; pointer-events: none; transition: opacity .3s ease-out; }
+.corte.on { opacity: 1; transition: opacity .2s ease-in; }
 .countdown { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.countdown b { font: 900 clamp(120px, 18vw, 240px)/1 var(--f-display); color: var(--lamp); background: var(--crown); padding: 10px 40px 0; animation: swapIn .5s var(--drop) both; }
+.countdown b { font: 900 clamp(110px, 16vw, 220px)/1 var(--f-display); color: var(--lamp); background: var(--crown); padding: 10px 40px 0; animation: swapIn .5s var(--drop) both; }
 .countdown b.go { color: var(--crown); background: var(--lamp); }
 .loading-3d { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: var(--crown); color: var(--on-board-2); font: 600 18px var(--f-cond); letter-spacing: .08em; text-transform: uppercase; text-align: center; padding: 24px; }
 .loading-3d .lamp-row i { background: var(--lamp); animation: lamp 1.2s steps(1) infinite; }
 .loading-3d[hidden] { display: none; }
 .loading-3d code { font-family: ui-monospace, Consolas, monospace; text-transform: none; color: var(--on-board); }
 
+/* ---------- faixa de baixo: câmeras e velocidade ---------- */
+.race-controls { grid-area: ctrl; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: var(--board); container-type: inline-size; }
+.race-controls .seg button { padding: 8px 10px; font-size: 14px; }
+.race-controls .seg button:focus-visible, .race-acoes .btn:focus-visible, .race-acoes select:focus-visible, .sel-movel select:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
+.hint { margin-left: auto; font-size: 13px; line-height: 1.3; color: var(--on-board-2); text-align: right; }
+@container (max-width: 1130px) { .hint { display: none; } }
+.sel-movel { display: none; }
+.sel-movel select { font: 700 14px/1 var(--f-cond); text-transform: uppercase; letter-spacing: .04em; background: var(--plate); color: var(--ink); border: 0; padding: 9px 8px; width: 100%; }
+
+/* ---------- em cima da classificação: time e nova corrida ---------- */
+.race-acoes { grid-area: acoes; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--board); }
+.pick-team-sel { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; background: var(--crown); padding: 3px 3px 3px 10px; font: 600 13px/1 var(--f-cond); letter-spacing: .08em; text-transform: uppercase; color: var(--on-board-2); }
+.pick-team-sel select { flex: 1; min-width: 0; font: 700 15px/1 var(--f-cond); text-transform: uppercase; letter-spacing: .04em; background: var(--plate); color: var(--ink); border: 0; padding: 8px 8px; }
+.race-acoes .btn { flex: none; padding: 10px 12px; font-size: 14px; }
+#nova .curto { display: none; }
+
+/* dica de toque (celular): ocupa a faixa dos controles por alguns segundos, nunca a imagem */
+.dica-toque { display: none; }
+
 /* ---------- classificação ao vivo ---------- */
-.board { background: var(--board); display: flex; flex-direction: column; min-height: 0; }
-.board-head { padding: 16px 16px 10px; }
+.board { grid-area: board; background: var(--board); display: flex; flex-direction: column; min-height: 0; }
+.board-head { padding: 12px 16px 10px; }
 .board-head h2 { font: 900 30px/1 var(--f-display); text-transform: uppercase; }
 .board-head p { font-size: 13px; color: var(--on-board-3); margin-top: 4px; }
 .rank-rolagem { flex: none; }
@@ -84,35 +119,43 @@ body.corrida .crown { position: relative; }
 .btn.ghost-ink { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
 .btn.ghost-ink:hover { background: var(--plate-2); }
 
-/* legenda do Diretor: placa que entra pela esquerda, acima dos controles */
-.legenda { position: absolute; right: 18px; top: 18px; pointer-events: none; max-width: min(560px, 45%); text-align: right; }
-.legenda b { display: inline-block; background: var(--plate); color: var(--ink); font: 900 clamp(22px, 2.2vw, 30px)/1.05 var(--f-display); text-transform: uppercase; padding: 8px 14px 6px; box-shadow: inset 0 4px 0 var(--lamp); }
-.legenda.in b { animation: legendaEntra .45s var(--ease) both; }
-@keyframes legendaEntra { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* ---------- telas médias: botões viram seletores ---------- */
+@media (max-width: 1180px) {
+  .race { grid-template-columns: minmax(0, 1fr) 300px; }
+  .race-controls .seg { display: none; }
+  .sel-movel { display: block; flex: 0 1 180px; min-width: 0; }
+  .sel-vel { flex: 0 0 90px; }
+  .race-title { font-size: 26px; }
+  .race-clock #trecho { display: none; }
+  .legenda b { font-size: 19px; }
+  .rank li .n .nome { display: none; }
+  .rank li .n .sig { display: inline; }
+}
 
-/* ---------- celular e tablet: em pé e deitado ---------- */
-.mini-logo, .sel-movel, .dica-toque { display: none; }
-.sel-movel select { font: 700 14px/1 var(--f-cond); text-transform: uppercase; letter-spacing: .04em; background: var(--plate); color: var(--ink); border: 0; padding: 9px 8px; width: 100%; }
-.dica-toque { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: min(320px, 80%); text-align: center; background: rgba(10, 31, 23, .94); color: var(--on-board); padding: 12px 14px; font: 600 15px/1.35 var(--f-ui); pointer-events: none; box-shadow: inset 0 4px 0 var(--lamp); }
-.dica-toque:not([hidden]) { display: block; animation: swapIn .5s var(--drop) both; }
-
+/* ---------- celular e tablet ---------- */
 @media (max-width: 960px), (max-height: 560px) {
-  body.corrida .nav, .hint, .hud-bottom .seg, .race-sub { display: none; }
-  .sel-movel { display: block; flex: 1 1 0; min-width: 0; }
-  .sel-vel { flex: 0 0 76px; }
-  .pick-team-sel { flex: 1 1 0; min-width: 0; padding: 0; background: none; }
+  body.corrida .crown { display: none; }
+  .race-title, .race-clock #trecho { display: none; }
+  .mini-logo { display: inline-block; }
+  .race-bar { gap: 10px; padding: 6px max(8px, env(safe-area-inset-right, 0px)) 6px max(8px, env(safe-area-inset-left, 0px)); padding-top: max(6px, env(safe-area-inset-top, 0px)); }
+  .race-clock .num { font-size: 17px; min-width: 54px; padding: 3px 6px 0; }
+  .legenda b { font-size: 15px; padding: 5px 8px 3px; box-shadow: inset 0 3px 0 var(--lamp); }
+  .race-controls, .race-acoes { gap: 6px; padding: 6px 8px; }
+  .sel-movel { flex: 1 1 0; }
+  .sel-vel { flex: 0 0 70px; }
+  .sel-movel select, .pick-team-sel select { font-size: 13px; padding: 8px 6px; }
+  .pick-team-sel { padding: 0; background: none; }
   .pick-team-sel .lbl { display: none; }
-  .pick-team-sel select { width: 100%; font-size: 14px; padding: 9px 8px; }
-  .hud-bottom { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); gap: 6px; flex-wrap: nowrap; }
-  .hud-bottom .btn { flex: 0 0 auto; padding: 9px 10px; font-size: 13px; }
-  .hud-top { left: max(8px, env(safe-area-inset-left, 0px)); top: 8px; padding: 8px 10px; max-width: 58%; }
-  .race-title { font-size: 24px; }
-  .race-clock { margin-top: 6px; gap: 8px; }
-  .race-clock .num { font-size: 20px; min-width: 64px; padding: 3px 8px 1px; }
-  .race-clock span:last-child { font-size: 12px; }
-  .legenda { right: max(8px, env(safe-area-inset-right, 0px)); top: 8px; max-width: 40%; }
-  .legenda b { font-size: 15px; padding: 6px 9px 4px; }
-  .countdown b { font-size: 96px; padding: 6px 24px 0; }
+  .race-acoes .btn { padding: 9px 10px; font-size: 13px; }
+  .hint { display: none; }
+  #nova .longo { display: none; }
+  #nova .curto { display: inline; }
+  .dica-toque:not([hidden]) {
+    display: flex; align-items: center; justify-content: center; z-index: 3; margin: 0; padding: 6px 10px;
+    background: var(--crown); color: var(--on-board); box-shadow: inset 0 3px 0 var(--lamp);
+    font: 600 13px/1.25 var(--f-ui); text-align: center; cursor: pointer; animation: swapIn .4s var(--drop) both;
+  }
+  .countdown b { font-size: 84px; padding: 6px 24px 0; }
   .res-cols { grid-template-columns: minmax(0, 1fr); }
   .result { padding: 10px; }
   .result-in { padding: 18px 16px 16px; max-height: calc(100dvh - 20px); }
@@ -120,31 +163,47 @@ body.corrida .crown { position: relative; }
   .champ img { width: 60px; height: 60px; }
 }
 
-/* em pé: arena em cima, tabela embaixo (sempre visível, com rolagem própria) */
+/* em pé: faixa, imagem, controles, e a tabela embaixo (sempre visível, com rolagem própria) */
 @media (max-width: 960px) and (orientation: portrait) {
-  body.corrida { height: 100vh; height: 100dvh; overflow: hidden; }
-  body.corrida .crown-in { min-height: 50px; padding-top: 6px; padding-bottom: 6px; flex-wrap: nowrap; }
-  body.corrida .logo { font-size: 26px; }
-  body.corrida .board-status { font-size: 12px; }
-  .race { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 34dvh; }
-  .board-head { padding: 8px 12px 6px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-  .board-head h2 { font-size: 19px; white-space: nowrap; }
+  .race {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    grid-template-rows: auto minmax(0, 1fr) auto 30dvh;
+    grid-template-areas: "barra barra" "palco palco" "ctrl acoes" "board board";
+  }
+  .race-acoes { padding-left: 0; }
+  .pick-team-sel select { width: 116px; }
+  .dica-toque:not([hidden]) { grid-row: 3; grid-column: 1 / -1; }
+  .board { border-top: 4px solid var(--plate); }
+  .board-head { padding: 6px 10px 4px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .board-head h2 { font-size: 16px; white-space: nowrap; }
   .board-head p { display: none; }
   .rank-rolagem { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
-  .rank { --alt: 30px; }
+  .rank { --alt: 26px; padding: 0 8px; }
+  .rank li { left: 8px; right: 8px; grid-template-columns: 28px 18px minmax(0, 1fr) auto; column-gap: 6px; }
+  .rank li .p { font-size: 15px; }
+  .rank li .crest { width: 18px; height: 18px; }
+  .rank li .n { font-size: 13px; }
+  .rank li .n .nome { display: inline; }
+  .rank li .n .sig { display: none; }
+  .rank li .gap { font-size: 12px; }
+  .rank .z4-line { left: 8px; right: 8px; height: 3px; }
   .race-feed { display: none; }
 }
 
-/* deitado: tela cheia, tabela estreita à direita */
+/* deitado: imagem grande; uma faixa só embaixo (relógio, legenda, câmera, time); tabela estreita à direita */
 @media (max-height: 560px) and (orientation: landscape) {
-  body.corrida { height: 100vh; height: 100dvh; overflow: hidden; }
-  body.corrida .crown { display: none; }
-  .race { grid-template-columns: minmax(0, 1fr) calc(200px + env(safe-area-inset-right, 0px)); }
-  .mini-logo { display: inline-block; pointer-events: auto; font: 900 18px/1 var(--f-display); color: var(--plate); text-decoration: none; margin-right: 10px; vertical-align: middle; }
-  .mini-logo b { color: var(--z4-soft); }
-  .race-title { display: none; }
-  .hud-top { display: flex; align-items: center; max-width: 52%; }
-  .race-clock { margin-top: 0; }
+  .race {
+    grid-template-columns: minmax(0, 1fr) auto auto calc(200px + env(safe-area-inset-right, 0px));
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "palco palco palco board" "barra ctrl acoes board";
+  }
+  .race-bar { padding-top: 6px; }
+  .race-controls { container-type: normal; padding-left: 0; padding-right: 0; }
+  .sel-movel { flex: 0 0 104px; }
+  .sel-vel { flex: 0 0 64px; }
+  .pick-team-sel select { width: 104px; }
+  .legenda b { font-size: 13px; }
+  .dica-toque:not([hidden]) { grid-row: 2; grid-column: 1 / 4; }
   .board { padding-right: env(safe-area-inset-right, 0px); }
   .board-head { padding: 6px 8px 4px; }
   .board-head h2 { font-size: 15px; }
@@ -160,48 +219,4 @@ body.corrida .crown { position: relative; }
   .rank li .gap { font-size: 10px; padding-right: 4px; }
   .rank .z4-line { left: 6px; right: 6px; height: 2px; }
   .race-feed { display: none; }
-  .legenda { max-width: 36%; }
-  .hud-bottom .btn { padding: 8px 8px; }
 }
-
-/* ---------- celular: HUD enxuta (o 3D ocupa quase a tela toda) ---------- */
-.btn-controles { display: none; }
-@media (max-width: 960px), (max-height: 560px) {
-  body.corrida .crown { display: none; }
-  .race-title { display: none; }
-  .mini-logo { display: inline-block; pointer-events: auto; font: 900 16px/1 var(--f-display); color: var(--plate); text-decoration: none; }
-  .mini-logo b { color: var(--z4-soft); }
-  .hud-top { display: flex; align-items: center; gap: 8px; top: max(6px, env(safe-area-inset-top, 0px)); left: max(6px, env(safe-area-inset-left, 0px)); padding: 4px 8px; max-width: 56%; background: rgba(10, 31, 23, .82); }
-  .race-clock { margin: 0; gap: 6px; min-width: 0; }
-  .race-clock .num { font-size: 15px; min-width: 48px; padding: 2px 5px 0; }
-  .race-clock span:last-child { font-size: 11px; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .legenda { top: max(6px, env(safe-area-inset-top, 0px)); right: max(6px, env(safe-area-inset-right, 0px)); max-width: 42%; transition: opacity .6s; }
-  .legenda b { font-size: 12px; padding: 4px 7px 3px; box-shadow: inset 0 3px 0 var(--lamp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .legenda.sumiu { opacity: 0; }
-  .btn-controles { display: grid; place-items: center; position: absolute; left: max(6px, env(safe-area-inset-left, 0px)); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); width: 38px; height: 38px; border: 0; padding: 0; background: rgba(10, 31, 23, .85); color: var(--plate); cursor: pointer; z-index: 2; }
-  .btn-controles svg { width: 20px; height: 20px; }
-  .btn-controles[aria-expanded="true"] { background: var(--plate); color: var(--ink); }
-  .hud-bottom { display: none; left: calc(50px + env(safe-area-inset-left, 0px)); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); right: max(6px, env(safe-area-inset-right, 0px)); }
-  .hud-bottom.aberto { display: flex; animation: swapIn .3s var(--ease) both; }
-  .hud-bottom select, .sel-movel select, .pick-team-sel select { font-size: 13px; padding: 8px 6px; }
-  .hud-bottom .btn { font-size: 12px; padding: 8px 8px; }
-  .countdown b { font-size: 80px; }
-  .dica-toque { font-size: 14px; }
-}
-@media (max-width: 960px) and (orientation: portrait) {
-  .race { grid-template-rows: minmax(0, 1fr) 30dvh; }
-  .board-head { padding: 6px 10px 4px; }
-  .board-head h2 { font-size: 16px; }
-  .rank { --alt: 26px; padding: 0 8px; }
-  .rank li { left: 8px; right: 8px; grid-template-columns: 28px 18px minmax(0, 1fr) auto; column-gap: 6px; }
-  .rank li .p { font-size: 15px; }
-  .rank li .crest { width: 18px; height: 18px; }
-  .rank li .n { font-size: 13px; }
-  .rank li .gap { font-size: 12px; }
-  .rank .z4-line { left: 8px; right: 8px; height: 3px; }
-}
-
-/* transição com escurecimento (só quando o Diretor muda para um foco muito distante) */
-/* corte de câmera: mergulho curto no escuro (sai em 0,24 s, volta em 0,3 s) */
-.corte { position: absolute; inset: 0; background: var(--crown); opacity: 0; pointer-events: none; transition: opacity .3s ease-out; }
-.corte.on { opacity: 1; transition: opacity .2s ease-in; }

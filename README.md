@@ -93,10 +93,11 @@ Se as bolinhas empilham em arco sobre o buraco, o funil se desentope sozinho:
 - **Diretor** (padrão): escolhe sozinho a melhor tomada, com legenda. As tomadas são:
   - largada, com a linha inteira no quadro;
   - funil cheio, em grua por cima da cuba;
+  - de frente para o líder (a padrão): a câmera vai à frente, olhando para trás, e mostra quem vem atrás;
   - salto, com câmera fixa de frente para a rampa;
-  - briga pela ponta e briga contra o Z4;
-  - vencedor cruzando a linha;
-  - chegada, pelotão, líder e lateral.
+  - briga pela ponta e briga contra o Z4, também de frente;
+  - reta final de frente, com a linha de chegada no quadro, e o vencedor cruzando a linha;
+  - pelotão, líder (por trás) e lateral.
 - Como a câmera funciona:
   - É um "drone" num trilho (o eixo da pista suavizado), atrás do foco e sempre acima das paredes.
   - Posição, distância, altura e ponto olhado passam por molas criticamente amortecidas: nada dá tranco.
@@ -104,9 +105,11 @@ Se as bolinhas empilham em arco sobre o buraco, o funil se desentope sozinho:
   - Um perfil calculado na largada faz a câmera subir antes de bordas de salto e curvas fechadas.
   - Onde há pista por cima (pouso de salto, saída de funil), a câmera passa por cima dela, nunca por dentro.
   - Na Espiral, que tem só uns 10 m entre uma volta e outra, vira perseguição curta.
-  - Troca de foco longe, ou atrás da câmera, é corte com escurecimento curto, nunca voo pelo cenário.
+  - Troca de foco longe, ou atrás da câmera, é corte com escurecimento curto, nunca voo pelo cenário. Trocar entre "de frente" e "por trás" é corte seco.
+  - A câmera de frente soma a velocidade do líder ao alvo da mola: não fica para trás quando a bolinha acelera.
   - Para medir: `await VCCorrida.medirCamera({ semente: 11 })` no console roda a corrida inteira sem desenhar. Retorna quanto tempo o foco ficou tapado ou fora do quadro, o giro da câmera em °/s e os cortes.
-- **Pelotão**, **Líder**, **Meu time** (clique num clube da tabela) e **Panorama**.
+- **Frente**, **Pelotão**, **Líder**, **Meu time** (clique num clube da tabela) e **Panorama**.
+- Nada fica por cima da imagem: título, relógio e legenda ficam numa faixa acima do 3D; câmeras e velocidade, numa faixa abaixo; "Meu time" e "Nova corrida", em cima da classificação.
 - **Livre:**
   - botão do meio (clique do scroll) ou botão direito arrasta;
   - botão esquerdo gira;
