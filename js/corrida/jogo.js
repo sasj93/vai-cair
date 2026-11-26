@@ -1,8 +1,8 @@
 /* Queda Livre 2027 — renderização (three.js), câmera, classificação ao vivo e narração. */
 import * as THREE from "../../vendor/three/three.module.js";
 import RAPIER from "../../vendor/rapier/rapier.mjs";
-import { construirPista, RAIO_BOLA } from "./pista.js";
-import { criarCorrida, PASSO } from "./fisica.js";
+import { construirPista, RAIO_BOLA } from "./pista.js?v=20261126c";
+import { criarCorrida, PASSO } from "./fisica.js?v=20261126c";
 
 const $ = (id) => document.getElementById(id);
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -208,26 +208,6 @@ function montarPista() {
     const cab = new THREE.Mesh(new THREE.BoxGeometry(16, 7, 2.5), luzMat); cab.position.set(x, yChao + h + 2, z); cab.lookAt(centroPista.x, caixa.min.y, centroPista.z); scene.add(cab);
   }
 
-  // placas com o nome de cada trecho
-  pista.secoes.forEach((sec, k) => {
-    if (k === 0 || sec.s1 - sec.s0 < 5) return;
-    const q = pista.quadro(sec.s0 + 3);
-    const lado2 = k % 2 ? 1 : -1;
-    const tex = texturaPlaca(sec.nome, { borda: "#FFB300" });
-    // duas faces costas com costas: o nome se lê certo dos dois lados (as câmeras fixas veem a placa por trás)
-    const placa = new THREE.Group(), matPlaca = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 });
-    const frente = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.6), matPlaca), verso = frente.clone();
-    verso.rotation.y = Math.PI; verso.position.z = -0.02;
-    placa.add(frente, verso);
-    const pos = V(q.C).addScaledVector(V(q.R), lado2 * (q.w / 2 + 2.2)).addScaledVector(V(q.N), 3.4 + q.off);
-    placa.position.copy(pos);
-    placa.lookAt(pos.clone().sub(V(q.T)));
-    scene.add(placa);
-    const poste = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.4, 0.22), torreMat);
-    poste.position.copy(pos).addScaledVector(V(q.N), -1.9); poste.quaternion.copy(placa.quaternion);
-    scene.add(poste);
-  });
-
   // linha e arco de chegada
   const ch = pista.chegada, chq = new THREE.Quaternion(ch.q.x, ch.q.y, ch.q.z, ch.q.w);
   const faixa = new THREE.Mesh(new THREE.PlaneGeometry(ch.largura - 0.3, 1.4), new THREE.MeshStandardMaterial({ map: texturaXadrez(Math.round(ch.largura / 0.7), 2), roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 }));
@@ -313,7 +293,7 @@ function montarMoveis() {
 
 // ---------- bolinhas ----------
 const geoBola = new THREE.SphereGeometry(RAIO_BOLA, TOQUE ? 32 : 48, TOQUE ? 22 : 32);
-const malhasBolas = {}, etiquetas = {};
+const malhasBolas = {}, etiquetas = {}, destaque = new Set();
 async function montarBolas() {
   await Promise.all(TIMES.map(async (t) => {
     const mat = new THREE.MeshPhysicalMaterial({ map: await texturaBola(t), roughness: 0.26, metalness: 0.0, clearcoat: 1, clearcoatRoughness: 0.08 });
@@ -321,7 +301,7 @@ async function montarBolas() {
     m.castShadow = true; m.receiveShadow = true;
     scene.add(m); malhasBolas[t.id] = m;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaPlaca(t.sigla, { w: 192, h: 72, fundo: "#F4F4EE", tinta: "#0A1F17" }), depthWrite: false }));
-    sp.scale.set(1.15, 0.43, 1); sp.renderOrder = 5; scene.add(sp); etiquetas[t.id] = sp;
+    sp.scale.set(1.15, 0.43, 1); sp.renderOrder = 5; sp.visible = false; sp.userData.op = 0; scene.add(sp); etiquetas[t.id] = sp;
   }));
 }
 
@@ -976,16 +956,16 @@ function alvoPelotao() {
   let lat = 0;
   for (const b of lista) if (s0 - b.s < 26) lat = Math.max(lat, Math.hypot(posDe(b).x - p.x, posDe(b).z - p.z) - Math.abs(b.s - sm));
   const back = limitar(Math.max((s0 - sMin) * 0.7 + 12, lat * 1.5 + 8), 12, 30);
-  return { s: sm + 0.3 * (s0 - sm), sf: s0, olhar: p.lerp(lider, 0.25), back, alt: limitar(back * 0.6, 5.5, 14), lat: 0, peso: 0.55, focos: [lider] };
+  return { s: sm + 0.3 * (s0 - sm), sf: s0, olhar: p.lerp(lider, 0.25), back, alt: limitar(back * 0.6, 5.5, 14), lat: 0, peso: 0.55, focos: [lider], bolas: [lista[0]] };
 }
 function alvoBola(b, perto = false) {
   const p = posDe(b);
-  return { s: b.s, sf: b.s, olhar: p, back: perto ? 11 : 12.5, alt: perto ? 6.5 : 7.5, lat: 0, peso: 0.7, focos: [p] };
+  return { s: b.s, sf: b.s, olhar: p, back: perto ? 11 : 12.5, alt: perto ? 6.5 : 7.5, lat: 0, peso: 0.7, focos: [p], bolas: [b] };
 }
 // De frente: a câmera vai uns 14–19 m À FRENTE do líder, um pouco acima, olhando para trás; o quadro mostra o
 // líder e quem vem atrás dele (perseguidores com peso suave até 26 m, para ninguém entrar ou sair de repente).
 function alvoFrente(lid) {
-  const pl = posDe(lid), p = pl.clone(), focos = [pl];
+  const pl = posDe(lid), p = pl.clone(), focos = [pl], bolas = [lid];
   let sw = 1, ultimo = 0;
   for (const x of ativosOrdenados()) {
     const g = lid.s - x.s;
@@ -993,11 +973,11 @@ function alvoFrente(lid) {
     const w = 0.7 * (1 - suaveE((g - 10) / 16));
     if (w <= 0) continue;
     p.addScaledVector(posDe(x), w); sw += w; ultimo = Math.max(ultimo, g * w / 0.7);
-    if (focos.length < 3) focos.push(posDe(x));
+    if (focos.length < 3) { focos.push(posDe(x)); bolas.push(x); }
   }
   p.multiplyScalar(1 / sw);
   const D = limitar(14 + ultimo * 0.25, 14, 19);
-  return { s: lid.s, sf: lid.s, olhar: p, back: -D, alt: limitar(D * 0.5, 7, 9.5), lat: 0, peso: 0.85, focos };
+  return { s: lid.s, sf: lid.s, olhar: p, back: -D, alt: limitar(D * 0.5, 7, 9.5), lat: 0, peso: 0.85, focos, bolas };
 }
 // líder "grudento": só troca quando o outro abre 1,5 m (senão a câmera fica pulando entre duas bolinhas coladas)
 function liderEstavel() {
@@ -1020,7 +1000,7 @@ function alvoPar(par) {
   const vivos = par.filter((b) => !b.chegou), l = vivos.length ? vivos : par;
   const m = media(l), abre = l.length > 1 ? posDe(l[0]).distanceTo(posDe(l[1])) : 0, back = limitar(abre * 1.3 + 9, 11, 18);
   const D = limitar(back + 3, 14, 19);
-  return { s: Math.max(...l.map((b) => b.s)), olhar: m, back: -D, alt: limitar(D * 0.5, 7, 9.5), lat: 0, peso: 0.85, focos: l.map(posDe) };
+  return { s: Math.max(...l.map((b) => b.s)), olhar: m, back: -D, alt: limitar(D * 0.5, 7, 9.5), lat: 0, peso: 0.85, focos: l.map(posDe), bolas: l };
 }
 // tomada lateral: só em trecho aberto e quase reto, e do lado em que a física diz que nada tapa
 function poseLateral(b, lado) {
@@ -1040,7 +1020,7 @@ function ladoLateral(b) {
 }
 function alvoLateral(b, lado) {
   const p = posDe(b), i = idxS(b.s);
-  return { s: b.s + 1.5, olhar: p, back: 2, alt: IA[i].parede + 5.5, lat: lado * (IA[i].w / 2 + 5.5), peso: 0.85, focos: [p] };
+  return { s: b.s + 1.5, olhar: p, back: 2, alt: IA[i].parede + 5.5, lat: lado * (IA[i].w / 2 + 5.5), peso: 0.85, focos: [p], bolas: [b] };
 }
 
 // ---------- Diretor: escolhe QUEM acompanhar; a câmera desliza até lá (ou corta, se for longe) ----------
@@ -1073,7 +1053,7 @@ function candidatosTomada() {
       alvo: () => {
         const d = corrida.bolas.filter((b) => !b.chegou && b.s >= f.sIn - 2 && b.s < f.sOut);
         const dd = d.filter((b) => b.s >= f.sIn);
-        return d.length ? { s: d.reduce((a, b) => a + b.s, 0) / d.length, olhar: media(d), back: 10, alt: 6, lat: 0, peso: 0.6, focos: (dd.length ? dd : d).slice(0, 3).map(posDe), cortarAlem: 16 } : alvoPelotao();
+        return d.length ? { s: d.reduce((a, b) => a + b.s, 0) / d.length, olhar: media(d), back: 10, alt: 6, lat: 0, peso: 0.6, focos: (dd.length ? dd : d).slice(0, 3).map(posDe), bolas: (dd.length ? dd : d).slice(0, 3), cortarAlem: 16 } : alvoPelotao();
       } });
   }
   for (const sa of pista.saltos) {
@@ -1086,17 +1066,17 @@ function candidatosTomada() {
     c.push({ id: "salto-" + sa.nome, nota: lidPula ? 100 : 40 + voando.length * 4, txt: (lidPula ? lid.time.nome + " voa " : "Voo ") + naSecao(sa.sLanc - 1),
       alvo: () => {
         // ponto olhado: média ponderada de quem está no lance (peso some nas pontas da janela: sem saltos)
-        const p = new THREE.Vector3(), fs = []; let sw = 0, ss = 0;
+        const p = new THREE.Vector3(), fs = [], bs = []; let sw = 0, ss = 0;
         for (const b of corrida.bolas) {
           if (b.chegou) continue;
           const w = 1 - Math.abs(b.s - (sa.sLanc + 1)) / 15;
           if (w <= 0) continue;
           const q = posDe(b);
-          p.addScaledVector(q, w); sw += w; ss += b.s * w; fs.push(q);
+          p.addScaledVector(q, w); sw += w; ss += b.s * w; fs.push(q); if (w > 0.5 && bs.length < 3) bs.push(b);
         }
         if (!sw) return { ...alvoPelotao(), tripe: null };
         p.multiplyScalar(1 / sw);
-        return { s: ss / sw, olhar: p, back: 9, alt: 5, lat: 0, peso: 1, focos: fs, tripe: tp };
+        return { s: ss / sw, olhar: p, back: 9, alt: 5, lat: 0, peso: 1, focos: fs, bolas: bs, tripe: tp };
       } });
   }
   if (ativos.length >= 2 && ativos[0].s - ativos[1].s < 1.5) { const par = [ativos[0], ativos[1]]; c.push({ id: "ponta-" + par[0].time.id + par[1].time.id, nota: 55, txt: "Briga pela ponta: " + par[0].time.nome + " × " + par[1].time.nome, alvo: () => alvoPar(par) }); }
@@ -1255,16 +1235,25 @@ function quadroAnimacao(agora) {
     if (n >= 60) acumulado = 0;
   }
   if (corrida) {
+    // quem ganha etiqueta: as bolinhas da tomada atual, o líder e o meu time
+    destaque.clear();
+    if (meuTime) destaque.add(meuTime);
+    const lidAtivo = corrida.classificacao().find((x) => !x.chegou);
+    if (lidAtivo && corrida.estado.largou) destaque.add(lidAtivo.time.id);
+    if (cam.ultimoAlvo && cam.ultimoAlvo.bolas && modoCam !== "panorama" && modoCam !== "livre") cam.ultimoAlvo.bolas.forEach((x) => destaque.add(x.time.id));
     for (const b of corrida.bolas) {
       const m = malhasBolas[b.time.id]; if (!m) continue;
       const t = b.body.translation(), r = b.body.rotation();
       m.position.set(t.x, t.y, t.z); m.quaternion.set(r.x, r.y, r.z, r.w);
       const sp = etiquetas[b.time.id];
+      const op = (sp.userData.op += ((destaque.has(b.time.id) ? 1 : 0) - sp.userData.op) * Math.min(1, dt * 6));
+      sp.visible = op > 0.02;
+      if (!sp.visible) continue;
       const longe = camera.position.distanceTo(m.position);
-      const escala = Math.max(b.time.id === meuTime ? 1.5 : 1, Math.min(6, longe / 22));
-      sp.position.set(t.x, t.y + 1.05 * Math.max(1, escala * 0.8), t.z);
+      const escala = Math.max(b.time.id === meuTime ? 1.25 : 0.85, Math.min(4.5, longe / 26));
+      sp.position.set(t.x, t.y + 0.95 * Math.max(1, escala * 0.8), t.z);
       sp.scale.set(1.15 * escala, 0.43 * escala, 1);
-      sp.material.opacity = b.time.id === meuTime ? 1 : 0.9;
+      sp.material.opacity = op;
     }
     corrida.helices.forEach(({ body }, k) => { const t = body.translation(), r = body.rotation(); malhasHelices[k].position.set(t.x, t.y, t.z); malhasHelices[k].quaternion.set(r.x, r.y, r.z, r.w); });
     corrida.pistoes.forEach(({ body }, k) => { const t = body.translation(), r = body.rotation(); malhasPistoes[k].position.set(t.x, t.y, t.z); malhasPistoes[k].quaternion.set(r.x, r.y, r.z, r.w); });

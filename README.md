@@ -109,7 +109,8 @@ Se as bolinhas empilham em arco sobre o buraco, o funil se desentope sozinho:
   - A câmera de frente soma a velocidade do líder ao alvo da mola: não fica para trás quando a bolinha acelera.
   - Para medir: `await VCCorrida.medirCamera({ semente: 11 })` no console roda a corrida inteira sem desenhar. Retorna quanto tempo o foco ficou tapado ou fora do quadro, o giro da câmera em °/s e os cortes.
 - **Frente**, **Pelotão**, **Líder**, **Meu time** (clique num clube da tabela) e **Panorama**.
-- Nada fica por cima da imagem: título, relógio e legenda ficam numa faixa acima do 3D; câmeras e velocidade, numa faixa abaixo; "Meu time" e "Nova corrida", em cima da classificação.
+- Nada fica por cima da imagem: relógio e legenda ficam numa faixa acima do 3D; câmeras e velocidade, numa faixa abaixo; "Meu time" e "Nova corrida", em cima da classificação.
+- Dentro da imagem, só ganham etiqueta as bolinhas da tomada atual, o líder e o seu time. O trecho em que o líder está aparece na faixa de cima, não em placas na pista.
 - **Livre:**
   - botão do meio (clique do scroll) ou botão direito arrasta;
   - botão esquerdo gira;
