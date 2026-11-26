@@ -1,0 +1,145 @@
+# Vai Cair!
+
+Quem cai no Brasileirão? Tabela ao vivo, chance de rebaixamento recalculada a cada gol, simulador da reta final e, para cada clube, **“O que o [time] precisa para não cair?”** com todas as combinações de resultados.
+
+Site estático: HTML, CSS e JavaScript puros, sem build e sem dependências.
+
+## Como abrir
+
+Qualquer servidor estático serve. Por exemplo, na pasta do projeto:
+
+```
+python -m http.server 8737
+```
+
+e abra http://127.0.0.1:8737/. Também funciona abrindo o `index.html` direto (duplo clique).
+
+## Como publicar
+
+Envie a pasta inteira para qualquer hospedagem de arquivos estáticos (Hostinger, GitHub Pages, Netlify, Vercel…). Não há servidor próprio: o navegador de cada visitante consulta a API pública da ESPN.
+
+## Dados
+
+- **Ao vivo:** `site.api.espn.com` (CORS aberto, sem chave). O site consulta a cada 20 s quando há jogo rolando ou começando, e a cada 5 min fora disso. Ele pausa quando a aba fica em segundo plano.
+- **Retrato embutido:** `js/snapshot.js` traz todos os jogos da temporada. Se a API cair, o site usa esse retrato e avisa no topo.
+- **Atualizar o retrato** (Node 18+):
+
+  ```
+  node tools/atualizar-dados.mjs        # temporada 2026
+  node tools/atualizar-dados.mjs 2027   # outra temporada
+  ```
+
+  O script também baixa o escudo de clubes novos para `img/escudos/`.
+- A tabela é recalculada a partir dos resultados e conferida com a classificação oficial. Punições de pontos são lidas da diferença entre as duas.
+
+## A matemática
+
+**Certeza matemática.** Para cada clube, o motor separa os rivais que ainda podem terminar acima ou abaixo dele. Depois enumera *todas* as combinações de vitória, empate e derrota dos jogos que os envolvem (até ~14 milhões; hoje são 4,8 milhões para Corinthians, Grêmio e Mirassol). Cada cenário vira **salvo**, **cai** ou **decide no saldo**, sempre pelo regulamento: pontos e depois vitórias. As frases do tipo “basta o Grêmio não vencer” saem de uma cobertura mínima exata desses cenários.
+
+**Chance estimada.** Um modelo de Poisson com correção de Dixon–Coles dá a cada time força de ataque e de defesa, com mando de campo e mais peso para os jogos recentes. Ele é ajustado nos jogos da temporada e simula o restante do campeonato 100 mil vezes. Jogos em andamento partem do placar e do minuto atuais.
+
+**Desempate (REC 2026, art. 15):** pontos, vitórias, saldo, gols pró e confronto direto (só com exatamente 2 clubes empatados). Cartões e sorteio não têm dados e viram sorteio nas simulações.
+
+O detalhe está na página **Como calculamos** do próprio site.
+
+## Queda Livre 2027 (o jogo)
+
+`corrida.html`: o “Brasileirão 2027 decidido na bolinha”. Cada escudo vira uma bolinha, e as 20 despencam por cerca de 1,5 km de pista em 3D. A tabela da direita mostra a classificação em tempo real, e as 4 últimas caem para a Série B.
+
+**Largada justa:** as 20 ficam lado a lado, na mesma linha, cada uma numa raia sorteada. O portão abre para todas ao mesmo tempo, e uma ladeira de ~24° dá velocidade.
+
+**Pista, na ordem:**
+
+1. Ladeira
+2. Serpentina (com chicanes)
+3. Floresta de pinos (com dentes nas paredes: ninguém passa pela borda sem bater)
+4. **Funil Redemoinho**
+5. Espiral (chicanes, lombadas, pinos e hélices)
+6. Hélices
+7. **Trampolim** e voo até a área de pouso
+8. Ziguezague
+9. Cortinas (portinholas com dobradiça)
+10. Escadaria
+11. **Funil Ralo**
+12. Martelos (pêndulos)
+13. Pachinko
+14. Moinhos
+15. Bifurcação (duas raias com obstáculos diferentes)
+16. Pistões
+17. Curvas
+18. Rebatedores
+19. **Funil Buraco Negro**
+20. **Salto final**
+21. Reta final com bate-estacas
+
+**Funis:** a calha chega tangente à borda, e a bolinha gira em espiral num perfil de poço gravitacional que termina num cone de 39°. O buraco do fundo é menor que duas bolinhas, então só passa uma por vez.
+
+Se as bolinhas empilham em arco sobre o buraco, o funil se desentope sozinho:
+
+- depois de 1,5 s sem ninguém passar, todas as bolinhas perto do buraco recebem um pulso de vibração juntas;
+- se ainda assim nada passa, a bolinha mais baixa atravessa a pilha por 0,9 s, colidindo só com o funil.
+
+**Física:** [Rapier](https://rapier.rs) (WebAssembly), em passo fixo de 1/120 s.
+
+- As bolinhas têm colisão contínua, para não atravessar paredes.
+- As cortinas usam juntas de revolução de verdade.
+- Martelos, moinhos, hélices, pistões e bate-estacas são corpos cinemáticos.
+- As curvas são inclinadas no máximo 18°: mais que isso prende bolinha lenta no canto de dentro.
+
+**Câmeras:**
+
+- **Diretor** (padrão): escolhe sozinho a melhor tomada, com legenda. As tomadas são:
+  - largada, de frente para a linha;
+  - funil cheio, vista de cima;
+  - trampolim, vista de lado;
+  - briga pela ponta;
+  - briga contra o Z4;
+  - chegada;
+  - pelotão e líder.
+- **Pelotão**, **Líder**, **Meu time** (clique num clube da tabela) e **Panorama**.
+- **Livre:**
+  - botão do meio (clique do scroll) ou botão direito arrasta;
+  - botão esquerdo gira;
+  - a roda aproxima;
+  - **W A S D** voa e **Q E** sobe e desce (Shift acelera);
+  - duplo clique volta ao Diretor.
+
+**Velocidade:** 1×, 2×, 4× ou 8×, além de pausa. A corrida completa leva cerca de 6 a 8 minutos em 1×.
+
+**Requisitos:** precisa de servidor (módulos ES não carregam via `file://`). As bibliotecas ficam em `vendor/`, sem CDN.
+
+**Testes sem gráficos:**
+
+- `node tools/testar-corrida.mjs [semente]`: corrida inteira, com tempos, empurrões e resgates.
+- `node tools/perfil-corrida.mjs [semente]`: tempo e travamentos por trecho.
+
+## Testar o ao vivo sem jogo rolando
+
+No console do navegador:
+
+```js
+VCDebug.live("401841330", 0, 1, 63)  // Mirassol 0×1 Athletico-PR aos 63'
+VCDebug.end("401841330")             // encerra o jogo
+```
+
+O site reage como num gol de verdade: alerta, recálculo e placas reordenadas. A próxima consulta à ESPN desfaz a simulação nos jogos do dia.
+
+## Estrutura
+
+```
+index.html            casca da página
+css/style.css         visual "Placar do Estádio"
+js/engine.js          motor: modelo, Monte Carlo, enumeração exata, desempates (roda em Web Worker)
+js/data.js            ESPN + retrato embutido
+js/charts.js          gráficos SVG (escala fixa 0–100%)
+js/app.js             telas, simulador, ao vivo
+js/snapshot.js        retrato dos dados (gerado)
+corrida.html          Queda Livre 2027 (jogo 3D)
+js/corrida/           pista.js (geometria), fisica.js (Rapier), jogo.js (three.js, câmera, tabela)
+vendor/               three.js r187 (MIT) e Rapier 0.21 (Apache-2.0), servidos localmente
+fonts/                Big Shoulders Display, Barlow, Barlow Condensed (OFL, hospedadas aqui)
+img/escudos/          escudos dos clubes (origem em img/escudos/FONTE.md)
+tools/                atualizar-dados.mjs, testar-motor.mjs, testar-corrida.mjs, perfil-corrida.mjs
+```
+
+`node tools/testar-motor.mjs` roda o motor com os dados reais no terminal (chances, cenários e tempos).

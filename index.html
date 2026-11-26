@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vai Cair! — quem cai no Brasileirão 2026</title>
+<meta name="description" content="Chances de rebaixamento do Brasileirão 2026 em tempo real, simulador de resultados e tudo o que cada clube precisa para não cair.">
+<meta name="theme-color" content="#0A1F17">
+<meta property="og:title" content="Vai Cair! — quem cai no Brasileirão 2026">
+<meta property="og:description" content="Chance de queda ao vivo, simulador e o que cada clube precisa para escapar.">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Pular para o conteúdo</a>
+<header class="crown">
+  <div class="crown-in">
+    <a class="logo" href="#/" aria-label="Vai Cair! — início">VAI CAIR<b>!</b></a>
+    <nav class="nav" aria-label="Seções">
+      <a href="#/" data-route="briga">Quem cai</a>
+      <a href="#/tabela" data-route="tabela">Tabela</a>
+      <a href="#/simulador" data-route="simulador">Simulador</a>
+      <a href="#/jogos" data-route="jogos">Jogos</a>
+      <a href="corrida.html">Queda Livre</a>
+      <a href="#/metodo" data-route="metodo">Como calculamos</a>
+    </nav>
+    <div class="board-status" id="board-status" aria-live="polite"></div>
+  </div>
+  <div class="toasts" id="toasts" aria-live="assertive"></div>
+</header>
+<div class="facts" id="facts"></div>
+<main id="main" tabindex="-1">
+  <div class="loading" role="status">
+    <div class="lamp-row" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <p>Acendendo o placar…</p>
+  </div>
+</main>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<footer class="foot">
+  <div class="foot-in">
+    <p><strong>Vai Cair!</strong> — matemática do rebaixamento do Brasileirão Série A. Dados: ESPN (API pública). Os percentuais são estimativas de um modelo; “salvo” e “rebaixado” matematicamente são certezas calculadas sobre todas as combinações de resultados.</p>
+    <p id="foot-data"></p>
+  </div>
+</footer>
+<noscript><p class="noscript">O Vai Cair! precisa de JavaScript para calcular as chances.</p></noscript>
+<script src="js/snapshot.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/data.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

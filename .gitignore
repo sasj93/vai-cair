@@ -1,0 +1,6 @@
+# artefatos de trabalho do processo de design (não fazem parte do site)
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/questions/
+.impeccable/build/
+*.log

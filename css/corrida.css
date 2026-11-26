@@ -1,0 +1,111 @@
+/* Queda Livre — página da corrida. Mesmo mundo do placar: chapa verde, placas creme,
+   âmbar só para o que está ao vivo/em movimento, vermelho só para o Z4. */
+
+body.corrida { height: 100vh; overflow: hidden; }
+body.corrida .crown { position: relative; }
+.race { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 4px; background: var(--plate); }
+
+.stage { position: relative; min-width: 0; min-height: 0; background: var(--crown); overflow: hidden; }
+#palco { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#palco:active { cursor: grabbing; }
+
+.hud-top { position: absolute; left: 20px; top: 18px; pointer-events: none; max-width: min(540px, 60%); background: rgba(10, 31, 23, .9); padding: 16px 18px 14px; }
+.race-title { font: 900 clamp(40px, 4.6vw, 64px)/0.9 var(--f-display); text-transform: uppercase; color: var(--plate); }
+.race-title span { color: var(--lamp); }
+.race-sub { margin-top: 8px; font-size: 15px; color: var(--on-board-2); max-width: 44ch; }
+.race-clock { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.race-clock .num { background: var(--plate); color: var(--ink); font-size: 30px; padding: 4px 10px 2px; min-width: 92px; text-align: center; }
+.race-clock span:last-child { font: 700 15px/1.1 var(--f-cond); letter-spacing: .1em; text-transform: uppercase; color: var(--on-board); }
+
+.hud-bottom { position: absolute; left: 24px; right: 24px; bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.hud-bottom .seg { background: rgba(10, 31, 23, .92); }
+.pick-team-sel { display: inline-flex; align-items: center; gap: 8px; background: rgba(10, 31, 23, .92); padding: 4px 4px 4px 12px; font: 600 14px/1 var(--f-cond); letter-spacing: .08em; text-transform: uppercase; color: var(--on-board-2); }
+.pick-team-sel select { font: 700 15px/1 var(--f-cond); text-transform: uppercase; letter-spacing: .04em; background: var(--plate); color: var(--ink); border: 0; padding: 9px 10px; }
+.hint { margin-left: auto; font-size: 13px; color: var(--on-board-2); background: rgba(10, 31, 23, .9); padding: 8px 12px; pointer-events: none; }
+
+.countdown { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.countdown b { font: 900 clamp(120px, 18vw, 240px)/1 var(--f-display); color: var(--lamp); background: var(--crown); padding: 10px 40px 0; animation: swapIn .5s var(--drop) both; }
+.countdown b.go { color: var(--crown); background: var(--lamp); }
+.loading-3d { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: var(--crown); color: var(--on-board-2); font: 600 18px var(--f-cond); letter-spacing: .08em; text-transform: uppercase; text-align: center; padding: 24px; }
+.loading-3d .lamp-row i { background: var(--lamp); animation: lamp 1.2s steps(1) infinite; }
+.loading-3d[hidden] { display: none; }
+.loading-3d code { font-family: ui-monospace, Consolas, monospace; text-transform: none; color: var(--on-board); }
+
+/* ---------- classificação ao vivo ---------- */
+.board { background: var(--board); display: flex; flex-direction: column; min-height: 0; }
+.board-head { padding: 16px 16px 10px; }
+.board-head h2 { font: 900 30px/1 var(--f-display); text-transform: uppercase; }
+.board-head p { font-size: 13px; color: var(--on-board-3); margin-top: 4px; }
+.rank { position: relative; list-style: none; margin: 0; padding: 0 12px; flex: none; }
+.rank li {
+  position: absolute; left: 12px; right: 12px; top: 0; height: 28px;
+  display: grid; grid-template-columns: 34px 24px minmax(0, 1fr) auto; align-items: center; column-gap: 8px;
+  background: var(--plate); color: var(--ink); cursor: pointer;
+  transition: transform .55s var(--ease), background .2s;
+}
+.rank li:hover { background: #FFFFF8; }
+.rank li .p { align-self: stretch; display: grid; place-items: center; font: 900 18px/1 var(--f-display); border-right: 2px solid var(--board); }
+.rank li .crest { width: 22px; height: 22px; }
+.rank li .n { font: 700 15px/1 var(--f-cond); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; overflow: hidden; }
+.rank li .gap { font: 600 13px/1 var(--f-cond); color: var(--ink-2); padding-right: 8px; white-space: nowrap; }
+.rank li.z4 .p { background: var(--z4); color: #fff; }
+.rank li.done .gap { color: var(--ink); font-weight: 700; }
+.rank li.mine { box-shadow: inset 0 0 0 3px var(--ink); }
+.rank li.up .p { animation: rankUp .7s var(--ease); }
+@keyframes rankUp { from { background: var(--lamp); } }
+.rank .z4-line { position: absolute; left: 12px; right: 12px; height: 4px; background: var(--z4); transition: transform .3s; }
+.race-feed { margin-top: auto; padding: 12px 16px 16px; display: grid; gap: 6px; min-height: 96px; }
+.race-feed p { font-size: 14px; color: var(--on-board-2); animation: swapIn .5s var(--drop) both; }
+.race-feed p b { color: var(--on-board); }
+
+/* ---------- resultado ---------- */
+.result { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(6, 18, 13, .72); padding: 20px; }
+.result[hidden] { display: none; }
+.result-in { width: min(760px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; padding: 28px 30px 24px; }
+.result-in .h1 { font-size: clamp(34px, 4.6vw, 54px); }
+.champ { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; margin: 18px 0 20px; padding-bottom: 18px; border-bottom: 1px solid var(--plate-rule); }
+.champ img { width: 84px; height: 84px; }
+.champ b { display: block; font: 900 44px/1 var(--f-display); text-transform: uppercase; }
+.champ span { font: 700 14px/1.2 var(--f-cond); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+.res-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+.res-cols ol { list-style: none; margin: 0; padding: 0; }
+.res-cols li { display: grid; grid-template-columns: 30px 22px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--plate-rule); font: 700 15px/1.1 var(--f-cond); text-transform: uppercase; }
+.res-cols li .p { font: 900 18px/1 var(--f-display); }
+.res-cols li img { width: 22px; height: 22px; }
+.res-cols li .t { font: 500 13px/1 var(--f-ui); text-transform: none; color: var(--ink-2); }
+.res-cols li.z4 { color: var(--z4); }
+.res-z4 { margin-top: 16px; font-size: 15px; color: var(--ink-2); }
+.res-z4 b { color: var(--z4); }
+.result-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.btn.dark { background: var(--ink); color: var(--plate); }
+.btn.dark:hover { background: #12382a; }
+.btn.ghost-ink { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.btn.ghost-ink:hover { background: var(--plate-2); }
+
+@media (max-width: 960px) {
+  body.corrida { height: auto; overflow: auto; }
+  .race { grid-template-columns: minmax(0, 1fr); }
+  .stage { height: 62vh; min-height: 420px; }
+  .hint { display: none; }
+  .hud-top { left: 14px; top: 12px; max-width: calc(100% - 28px); }
+  .race-sub { display: none; }
+  .hud-bottom { left: 10px; right: 10px; bottom: 10px; gap: 6px; }
+  .hud-bottom .seg button { padding: 8px 9px; font-size: 13px; }
+  .pick-team-sel { font-size: 12px; }
+  .res-cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 960px) {
+  .pick-team-sel { padding-left: 4px; }
+  .pick-team-sel .lbl { display: none; }
+  .hud-bottom .btn { padding: 9px 12px; font-size: 13px; }
+  .hud-top { padding: 10px 12px; }
+  .race-title { font-size: 34px; }
+  .race-clock .num { font-size: 24px; min-width: 76px; }
+}
+
+/* legenda do Diretor: placa que entra pela esquerda, acima dos controles */
+.legenda { position: absolute; right: 18px; top: 18px; pointer-events: none; max-width: min(560px, 45%); text-align: right; }
+.legenda b { display: inline-block; background: var(--plate); color: var(--ink); font: 900 clamp(22px, 2.2vw, 30px)/1.05 var(--f-display); text-transform: uppercase; padding: 8px 14px 6px; box-shadow: inset 0 4px 0 var(--lamp); }
+.legenda.in b { animation: legendaEntra .45s var(--ease) both; }
+@keyframes legendaEntra { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 960px) { .legenda { right: 10px; top: auto; bottom: 120px; max-width: 70%; } .legenda b { font-size: 17px; } }

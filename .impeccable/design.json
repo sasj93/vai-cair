@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-26T00:00:00Z",
+  "title": "Design System: Vai Cair!",
+  "extensions": {
+    "colorMeta": {
+      "board": { "role": "primary", "displayName": "Scoreboard Green", "canonical": "#0E3B2C", "cssVar": "--board", "tonalRamp": ["#0E3B2C", "#17503B", "#2E6A51", "#4F866B", "#77A28A", "#9FBDA9", "#C6D6C9", "#E4E8DD"], "note": "Ramp is the shipped heat-map RAMP in js/charts.js, dark to light." },
+      "board-deep": { "role": "primary", "displayName": "Board Well", "canonical": "#0B3125", "cssVar": "--board-2", "tonalRamp": ["#061A13", "#0B3125", "#124636", "#1E5C47", "#3A7A62", "#6A9C87", "#A3C4B5", "#DCE9E2"] },
+      "board-raised": { "role": "primary", "displayName": "Board Raised", "canonical": "#124636", "cssVar": "--board-3", "tonalRamp": ["#082519", "#0E3B2C", "#124636", "#1E5C47", "#3A7A62", "#6A9C87", "#A3C4B5", "#DCE9E2"] },
+      "crown": { "role": "primary", "displayName": "Crown Black-Green", "canonical": "#0A1F17", "cssVar": "--crown", "tonalRamp": ["#050F0B", "#0A1F17", "#13332A", "#21483C", "#3B6557", "#66887B", "#9EB3AA", "#D6E0DB"] },
+      "plate": { "role": "secondary", "displayName": "Hung-Plate Cream", "canonical": "#F4F4EE", "cssVar": "--plate", "tonalRamp": ["#3B3D34", "#5E6056", "#85877C", "#ABADA2", "#C9CBBF", "#D6D8CC", "#E7E7DD", "#F4F4EE"] },
+      "plate-shade": { "role": "secondary", "displayName": "Plate Shade", "canonical": "#E7E7DD", "cssVar": "--plate-2", "tonalRamp": ["#3B3D34", "#5E6056", "#85877C", "#ABADA2", "#C9CBBF", "#D6D8CC", "#E7E7DD", "#F4F4EE"] },
+      "plate-recess": { "role": "secondary", "displayName": "Plate Recess", "canonical": "#D6D8CC", "cssVar": "--plate-3", "tonalRamp": ["#3B3D34", "#5E6056", "#85877C", "#ABADA2", "#C9CBBF", "#D6D8CC", "#E7E7DD", "#F4F4EE"] },
+      "ink": { "role": "neutral", "displayName": "Scoreboard Ink", "canonical": "#0A1F17", "cssVar": "--ink", "tonalRamp": ["#0A1F17", "#22342C", "#3B4A43", "#5E6B64", "#838E88", "#A9B2AD", "#CFD5D1", "#EEF1EF"] },
+      "ink-2": { "role": "neutral", "displayName": "Ink Secondary", "canonical": "#3B4A43", "cssVar": "--ink-2", "tonalRamp": ["#0A1F17", "#22342C", "#3B4A43", "#5E6B64", "#838E88", "#A9B2AD", "#CFD5D1", "#EEF1EF"] },
+      "ink-3": { "role": "neutral", "displayName": "Ink Caption", "canonical": "#5E6B64", "cssVar": "--ink-3", "tonalRamp": ["#0A1F17", "#22342C", "#3B4A43", "#5E6B64", "#838E88", "#A9B2AD", "#CFD5D1", "#EEF1EF"] },
+      "on-board": { "role": "neutral", "displayName": "On-Board Cream", "canonical": "#F4F4EE", "cssVar": "--on-board", "tonalRamp": ["#3B3D34", "#5E6056", "#85877C", "#ABADA2", "#C9CBBF", "#D6D8CC", "#E7E7DD", "#F4F4EE"] },
+      "on-board-2": { "role": "neutral", "displayName": "On-Board Mint", "canonical": "#BCD9C6", "cssVar": "--on-board-2", "tonalRamp": ["#1F3A2B", "#35574A", "#4E7464", "#6A9280", "#93B9A2", "#BCD9C6", "#D6E9DC", "#EEF6F0"] },
+      "on-board-3": { "role": "neutral", "displayName": "On-Board Sage", "canonical": "#93B9A2", "cssVar": "--on-board-3", "tonalRamp": ["#1F3A2B", "#35574A", "#4E7464", "#6A9280", "#93B9A2", "#BCD9C6", "#D6E9DC", "#EEF6F0"] },
+      "lamp": { "role": "tertiary", "displayName": "Incandescent Amber", "canonical": "#FFB300", "cssVar": "--lamp", "tonalRamp": ["#3D2A00", "#634500", "#8A6A10", "#B88300", "#E09F00", "#FFB300", "#FFD266", "#FFEFC7"], "note": "Live state only, plus focus ring and ::selection. #8A6A10 is the lamp's off-step in the blink keyframe." },
+      "lamp-off": { "role": "tertiary", "displayName": "Unlit Lamp", "canonical": "#2E3A26", "cssVar": "--lamp-off", "tonalRamp": ["#141A10", "#2E3A26", "#47553D", "#617057", "#7D8C73", "#9DAA94", "#C0C9B9", "#E3E8DF"] },
+      "z4": { "role": "tertiary", "displayName": "Brick Red", "canonical": "#C8321E", "cssVar": "--z4", "tonalRamp": ["#3F0D06", "#66160B", "#8F2213", "#C8321E", "#E35A44", "#FF8A73", "#F7C4B8", "#F7E3DD"], "note": "Z4 position and relegated status only." },
+      "z4-on-board": { "role": "tertiary", "displayName": "Brick Red on Board", "canonical": "#FF8A73", "cssVar": "--z4-soft", "tonalRamp": ["#3F0D06", "#66160B", "#8F2213", "#C8321E", "#E35A44", "#FF8A73", "#F7C4B8", "#F7E3DD"] },
+      "z4-tint": { "role": "tertiary", "displayName": "Z4 Row Wash", "canonical": "#F7E3DD", "tonalRamp": ["#3F0D06", "#66160B", "#8F2213", "#C8321E", "#E35A44", "#FF8A73", "#F7C4B8", "#F7E3DD"] },
+      "rule": { "role": "neutral", "displayName": "Board Rule", "canonical": "rgba(244, 244, 238, 0.16)", "cssVar": "--rule" },
+      "rule-strong": { "role": "neutral", "displayName": "Board Rule Strong", "canonical": "rgba(244, 244, 238, 0.34)", "cssVar": "--rule-strong" },
+      "plate-rule": { "role": "neutral", "displayName": "Plate Rule", "canonical": "rgba(10, 31, 23, 0.14)", "cssVar": "--plate-rule" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "One page headline per view, uppercase, balanced wrap." },
+      "headline": { "displayName": "Headline", "purpose": "Section titles, uppercase." },
+      "numeral-poster": { "displayName": "Poster Numeral", "purpose": "The chance on a threatened-club plate and the club hero; half-size % sign." },
+      "numeral": { "displayName": "Numeral", "purpose": "Positions, points, scores and table percentages; tabular lining figures." },
+      "title": { "displayName": "Title", "purpose": "Club names, panel and plate titles in condensed uppercase." },
+      "body": { "displayName": "Body", "purpose": "Explanations and microcopy; prose at 17px/1.6 max 72ch." },
+      "lede": { "displayName": "Lede", "purpose": "One-line state of the page under the headline, max 66ch." },
+      "label": { "displayName": "Label", "purpose": "Nav, buttons, column heads, captions, day separators; uppercase signage." }
+    },
+    "fonts": [
+      { "family": "Big Shoulders Display", "weights": "700-900 (variable)", "source": "fonts/big-shoulders-display-var.woff2" },
+      { "family": "Barlow", "weights": "400, 500, 600, 700", "source": "fonts/barlow-*.woff2" },
+      { "family": "Barlow Condensed", "weights": "500, 600, 700", "source": "fonts/barlow-condensed-*.woff2" }
+    ],
+    "shadows": [
+      { "name": "inset-select", "value": "inset 0 0 0 4px #0A1F17", "purpose": "Selected scenario cell; selection is an inset ring, never a raised shadow." },
+      { "name": "inset-outline", "value": "inset 0 0 0 2px rgba(244, 244, 238, 0.34)", "purpose": "Ghost button and 'ver todos' outline on the board." },
+      { "name": "inset-live-band", "value": "inset 0 4px 0 #FFB300", "purpose": "4px amber top band on a live pick and on the goal alert." },
+      { "name": "plate-seam", "value": "border-right: 2px solid #0E3B2C", "purpose": "Seam between a plate's position cell and its body." },
+      { "name": "crown-rule", "value": "border-bottom: 4px solid #F4F4EE", "purpose": "Cream rule where crown, side column or footer meets the board." }
+    ],
+    "motion": [
+      { "name": "ease", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Default easing for meter fills, hover lifts, FLIP re-hang." },
+      { "name": "drop", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Plates and numerals dropping into place." },
+      { "name": "re-hang", "value": "720ms ease; translateY(dy) -> translateY(-6px) at 75% -> none", "purpose": "FLIP re-hang of plates when the order changes (signature move)." },
+      { "name": "numeral-swap", "value": "550ms drop; from translateY(-0.6em), opacity 0", "purpose": "A changed numeral drops onto its plate." },
+      { "name": "hang", "value": "600ms drop; from translateY(-16px), opacity 0", "purpose": "Goal alert hangs into the crown; unhang 400ms." },
+      { "name": "lamp-blink", "value": "1.6s steps(1) infinite, staggered 0/.4s/.8s", "purpose": "Lit lamps step on and off; no fade, no halo." },
+      { "name": "meter-fill", "value": "width 600ms ease", "purpose": "Chance bars resize on recompute." },
+      { "name": "reduced-motion", "value": "all animation and transition durations 0.01ms", "purpose": "prefers-reduced-motion collapses every movement." }
+    ],
+    "breakpoints": [
+      { "name": "threat-compact", "value": "1280px", "purpose": "Threatened-club plate drops the next-games column (1181-1280px)." },
+      { "name": "single-column", "value": "1180px", "purpose": "Side column and simulator projection stack below the work area." },
+      { "name": "phone", "value": "860px", "purpose": "Crown wraps, nav scrolls on its own row, plates restack, simulator halves become tabs." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Cream plate button with a condensed uppercase label; the default action on the board.",
+      "html": "<button class=\"ds-btn\">Simular rodada</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; padding: 11px 16px; font: 700 15px/1 'Barlow Condensed', 'Barlow', sans-serif; text-transform: uppercase; letter-spacing: .07em; background: var(--plate, #F4F4EE); color: var(--ink, #0A1F17); border-radius: 0; transition: background .2s, transform .2s cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn:hover { background: #fff; } .ds-btn:active { transform: translateY(1px); } .ds-btn:focus-visible { outline: 3px solid var(--lamp, #FFB300); outline-offset: 2px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Outlined button sitting directly on the green board.",
+      "html": "<div style=\"background:#0E3B2C;padding:16px\"><button class=\"ds-btn-ghost\">Limpar palpites</button></div>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; padding: 11px 16px; font: 700 15px/1 'Barlow Condensed', 'Barlow', sans-serif; text-transform: uppercase; letter-spacing: .07em; background: transparent; color: var(--on-board, #F4F4EE); box-shadow: inset 0 0 0 2px var(--rule-strong, rgba(244,244,238,.34)); border-radius: 0; transition: background .2s; } .ds-btn-ghost:hover { background: var(--board-2, #0B3125); } .ds-btn-ghost:focus-visible { outline: 3px solid var(--lamp, #FFB300); outline-offset: 2px; }"
+    },
+    {
+      "name": "Crown Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Crown band with logo, condensed links (current page hung as a cream plate) and the lamp row.",
+      "html": "<header class=\"ds-crown\"><span class=\"ds-logo\">VAI CAIR!</span><nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Quem cai</a><a href=\"#\">Tabela</a><a href=\"#\">Simulador</a></nav><span class=\"ds-status\"><span class=\"ds-lamps\"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>AO VIVO</span></header>",
+      "css": ".ds-crown { background: #0A1F17; border-bottom: 4px solid #F4F4EE; display: flex; align-items: center; gap: 24px; padding: 0 24px; min-height: 72px; color: #F4F4EE; } .ds-logo { font: 900 40px/1 'Big Shoulders Display', 'Barlow Condensed', sans-serif; letter-spacing: .02em; } .ds-nav { display: flex; gap: 2px; } .ds-nav a { font: 600 16px/1 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: .07em; text-decoration: none; padding: 11px 13px; color: #BCD9C6; transition: background .2s, color .2s; } .ds-nav a:hover { color: #F4F4EE; background: #0B3125; } .ds-nav a[aria-current=page] { background: #F4F4EE; color: #0A1F17; } .ds-nav a:focus-visible { outline: 3px solid #FFB300; outline-offset: 2px; } .ds-status { margin-left: auto; display: flex; align-items: center; gap: 10px; font: 700 15px/1 'Barlow Condensed', sans-serif; letter-spacing: .08em; color: #FFB300; } .ds-lamps { display: grid; grid-template-columns: repeat(4, 6px); grid-auto-rows: 6px; gap: 3px; } .ds-lamps i { width: 6px; height: 6px; border-radius: 50%; background: #FFB300; animation: ds-lamp 1.6s steps(1) infinite; } .ds-lamps i:nth-child(3n+2) { animation-delay: .4s; } @keyframes ds-lamp { 0%,100% { background: #FFB300; } 50% { background: #8a6a10; } }"
+    },
+    {
+      "name": "Threatened-Club Plate",
+      "kind": "card",
+      "refersTo": "hung-plate",
+      "description": "Signature fixed-column scoreboard row: position cell, club, stats, poster-scale chance and a 0-100 meter strip; red only when in the Z4.",
+      "html": "<div style=\"background:#0E3B2C;padding:16px\"><a href=\"#\" class=\"ds-threat ds-hot\"><span class=\"ds-pos\">18</span><span class=\"ds-who\"><b>Internacional</b><span>Precisa de ajuda</span></span><span class=\"ds-pct\">94<small>%</small></span><span class=\"ds-strip\"><span style=\"width:94%\"></span></span></a></div>",
+      "css": ".ds-threat { display: grid; grid-template-columns: 58px minmax(0,1fr) auto; grid-template-rows: minmax(88px,auto) 8px; column-gap: 18px; align-items: center; background: #F4F4EE; color: #0A1F17; text-decoration: none; padding-right: 20px; transition: background .2s; } .ds-threat:hover { background: #FFFFF8; } .ds-threat:focus-visible { outline: 3px solid #0A1F17; outline-offset: 2px; } .ds-pos { grid-row: 1 / -1; align-self: stretch; display: grid; place-items: center; border-right: 2px solid #0E3B2C; font: 900 34px/1 'Big Shoulders Display', sans-serif; } .ds-who b { display: block; font: 700 26px/1.05 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: .02em; } .ds-who span { font: 700 13px/1.25 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: .07em; color: #3B4A43; } .ds-pct { font: 900 62px/1 'Big Shoulders Display', sans-serif; font-variant-numeric: proportional-nums lining-nums; } .ds-pct small { font-size: .5em; } .ds-hot .ds-pct { color: #C8321E; } .ds-strip { grid-column: 2 / -1; height: 8px; margin-right: -20px; margin-left: -18px; background: #D6D8CC; position: relative; } .ds-strip span { position: absolute; inset: 0 auto 0 0; background: #0A1F17; transition: width .6s cubic-bezier(0.16,1,0.3,1); } .ds-hot .ds-strip span { background: #C8321E; }"
+    },
+    {
+      "name": "Score Plates",
+      "kind": "custom",
+      "refersTo": "score-plate",
+      "description": "Scores on square cream plates in the crown-coloured games column; a live game's plates turn amber.",
+      "html": "<div class=\"ds-games\"><div class=\"ds-g\"><span class=\"ds-t ds-h\">Vitória</span><b class=\"ds-s\">1</b><span class=\"ds-x\">×</span><b class=\"ds-s\">0</b><span class=\"ds-t\">Santos</span></div><div class=\"ds-g ds-live\"><span class=\"ds-t ds-h\">Inter</span><b class=\"ds-s\">2</b><span class=\"ds-x\">×</span><b class=\"ds-s\">2</b><span class=\"ds-t\">Bragantino</span></div></div>",
+      "css": ".ds-games { background: #0A1F17; border-top: 4px solid #F4F4EE; padding: 20px 24px; color: #F4F4EE; } .ds-g { display: grid; grid-template-columns: minmax(0,1fr) 42px 14px 42px minmax(0,1fr); align-items: center; column-gap: 6px; padding: 12px 0; border-bottom: 1px solid rgba(244,244,238,.16); } .ds-t { font: 600 18px/1.1 'Barlow Condensed', sans-serif; text-transform: uppercase; } .ds-h { text-align: right; } .ds-s { background: #F4F4EE; color: #0A1F17; text-align: center; height: 42px; line-height: 44px; font: 900 30px/44px 'Big Shoulders Display', sans-serif; font-variant-numeric: tabular-nums; } .ds-x { text-align: center; color: #93B9A2; font-size: 14px; } .ds-live .ds-s { background: #FFB300; }"
+    },
+    {
+      "name": "Status Tags and Chips",
+      "kind": "chip",
+      "refersTo": "status-tag-relegated",
+      "description": "Relegated (brick red), safe (ink), live chip (amber) and ink deltas; each status carries a label.",
+      "html": "<div style=\"background:#F4F4EE;padding:16px;display:flex;gap:8px;align-items:center\"><span class=\"ds-tag ds-rel\">Rebaixado</span><span class=\"ds-tag ds-safe\">Salvo</span><span class=\"ds-chip-live\">Ao vivo 63'</span><span class=\"ds-delta ds-up\">&uarr; 37</span><span class=\"ds-delta ds-down\">&darr; 39</span></div>",
+      "css": ".ds-tag { display: inline-flex; align-items: center; gap: 5px; font: 700 12px/1 'Barlow Condensed', sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: 4px 7px; } .ds-rel { background: #C8321E; color: #fff; } .ds-safe { background: #0A1F17; color: #F4F4EE; } .ds-chip-live { display: inline-block; padding: 2px 6px; background: #FFB300; color: #0A1F17; font: 700 12px/1.2 'Barlow Condensed', sans-serif; letter-spacing: .05em; text-transform: uppercase; } .ds-delta { display: inline-flex; align-items: center; gap: 2px; font: 700 14px/1 'Barlow Condensed', sans-serif; letter-spacing: .03em; padding: 3px 6px; white-space: nowrap; } .ds-up { background: #0A1F17; color: #F4F4EE; } .ds-down { background: #D6D8CC; color: #0A1F17; }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "input",
+      "refersTo": "segment-active",
+      "description": "Crown tray of condensed options; the active one hangs as a cream plate.",
+      "html": "<div style=\"background:#0E3B2C;padding:16px\"><div class=\"ds-seg\"><button aria-pressed=\"true\">Atual</button><button aria-pressed=\"false\">Projetada</button><button aria-pressed=\"false\">Posições</button></div></div>",
+      "css": ".ds-seg { display: inline-flex; background: #0A1F17; padding: 3px; gap: 3px; } .ds-seg button { border: 0; background: transparent; padding: 9px 14px; font: 600 15px/1 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: .07em; color: #BCD9C6; cursor: pointer; border-radius: 0; } .ds-seg button:hover { color: #F4F4EE; background: #0B3125; } .ds-seg button[aria-pressed=true] { background: #F4F4EE; color: #0A1F17; } .ds-seg button:focus-visible { outline: 3px solid #FFB300; outline-offset: 2px; }"
+    },
+    {
+      "name": "Pick Buttons",
+      "kind": "input",
+      "description": "Simulator result picker: recessed plate buttons with display numerals; pressed inverts to ink.",
+      "html": "<div style=\"background:#F4F4EE;padding:16px\"><div class=\"ds-pick\"><button aria-pressed=\"false\">V</button><button aria-pressed=\"true\">E</button><button aria-pressed=\"false\">D</button></div></div>",
+      "css": ".ds-pick { display: inline-flex; gap: 2px; } .ds-pick button { min-width: 46px; height: 40px; padding: 0 6px; border: 0; background: #D6D8CC; color: #0A1F17; cursor: pointer; font: 900 20px/1 'Big Shoulders Display', sans-serif; border-radius: 0; } .ds-pick button:hover { background: #E7E7DD; box-shadow: inset 0 0 0 2px #0A1F17; } .ds-pick button[aria-pressed=true] { background: #0A1F17; color: #F4F4EE; } .ds-pick button:focus-visible { outline: 3px solid #0A1F17; outline-offset: 2px; }"
+    },
+    {
+      "name": "Z4 Line",
+      "kind": "custom",
+      "description": "The one recurring red geometry: a 4px painted rule with a condensed label, drawn wherever a list crosses the Z4.",
+      "html": "<div style=\"background:#0E3B2C;padding:16px\"><div class=\"ds-z4\">Linha do Z4</div></div>",
+      "css": ".ds-z4 { display: flex; align-items: center; gap: 12px; font: 700 14px/1 'Barlow Condensed', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #FF8A73; } .ds-z4::before, .ds-z4::after { content: ''; height: 4px; background: #C8321E; flex: 1; } .ds-z4::before { flex: 0 0 24px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Placar do Estádio",
+    "overview": "The site is the stadium scoreboard the stands read for the other games. A matte, painted green board carries cream plates hung in rows; every club, score and percentage is a plate with dark ink numerals on it. A darker crown band runs across the top like the scoreboard's header, a cream rule painted under it. Nothing glows, nothing is glossy, nothing is rounded: the board is paint, the plates are enamelled sheet, and the only light in the system is a row of amber lamps that comes on when a game is live.\n\nDensity is high and legible at once. Numerals are the heroes: poster-scale percentages on the threatened clubs, tabular numerals in every table, scores sitting on their own square plates. Labels are condensed uppercase signage. Body copy is plain Barlow, serious and impartial, so the provocation stays in the headlines and the rigour stays in the text.\n\nThe system refuses the white-card sports-portal table with coloured pills and the neon-on-black betting dashboard. Motion belongs to the board itself: when a goal reorders the table, plates re-hang (they lift, overshoot slightly and drop into their new slot) and numerals swap plate by plate.",
+    "keyCharacteristics": [
+      "Matte green ground, cream hung plates, dark ink numerals.",
+      "Hard rectangles everywhere; the only circles are the lamps.",
+      "Amber means live. Red means Z4. Neither is ever decoration.",
+      "One fixed 0–100% scale for every odds visual.",
+      "Plates re-hang on reorder; numerals drop into place."
+    ],
+    "rules": [
+      { "name": "The One Meaning Rule", "body": "Amber is live, red is Z4 and relegated status. A colour that carries a state is never used for emphasis, branding or direction. If an element is not live or not in the Z4, it is cream, ink or green.", "section": "colors" },
+      { "name": "The Ink Delta Rule", "body": "Changes in chance are printed in ink, never red or green: up is an ink chip, down is a recessed plate chip, and the arrow carries the direction.", "section": "colors" },
+      { "name": "The Not-By-Colour Rule", "body": "Status always has a label or icon beside the colour. Where a third state has no colour of its own (\"depende\", \"decide no saldo\"), it is a diagonal ink hatch on plate-shade, a texture rather than a hue.", "section": "colors" },
+      { "name": "The Numeral Is The Hero Rule", "body": "The number a fan came for is set in Big Shoulders at the largest size its plate allows; the words around it are condensed labels.", "section": "typography" },
+      { "name": "The Tabular Board Rule", "body": "Every number that sits in a column uses tabular figures so the board never jitters when a value changes.", "section": "typography" },
+      { "name": "The Painted, Not Lit Rule", "body": "No glow, no gloss, no blur, no soft gradient. Lamps are flat discs that blink by stepping between two fills. The only patterned fill is the hard-stop diagonal hatch, which encodes a status.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** hang every unit of content as a square cream plate on the green board, separated by the 8px gap.",
+      "**Do** keep amber (#FFB300) for live state, the focus ring and selection, and nothing else.",
+      "**Do** keep brick red (#C8321E) for the Z4 position, the Z4 line and relegated status; use the lighter z4-on-board only for red text directly on green.",
+      "**Do** draw the Z4 as the same 4px red rule wherever a table or chart crosses it.",
+      "**Do** put every odds visual on the same fixed 0–100% scale.",
+      "**Do** print deltas in ink with an arrow for direction.",
+      "**Do** pair every status colour with a label or icon, and use the diagonal hatch for \"depende / decide no saldo\".",
+      "**Do** set numerals in Big Shoulders 900 with tabular figures in columns.",
+      "**Do** re-hang plates with the FLIP drop and swap numerals when a value changes, and collapse all motion under prefers-reduced-motion."
+    ],
+    "donts": [
+      "**Don't** round corners on plates, buttons, chips or inputs; only lamps are round.",
+      "**Don't** add glow, gloss, blur or smooth gradients; the hard-stop status hatch is the only patterned fill.",
+      "**Don't** use red for negative deltas, warnings or branding emphasis, or amber for highlights that are not live.",
+      "**Don't** build white cards with coloured pills or a neon-on-black dashboard.",
+      "**Don't** float goal alerts over content; they live in flow inside the crown.",
+      "**Don't** raise plates with drop shadows; selection is an inset ink ring."
+    ]
+  }
+}

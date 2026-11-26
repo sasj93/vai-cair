@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queda Livre 2027 — Vai Cair!</title>
+<meta name="description" content="O Brasileirão 2027 decidido na bolinha: 20 escudos despencam por 1 km de pista com física de verdade. Os 4 últimos caem.">
+<meta name="theme-color" content="#0A1F17">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/corrida.css">
+</head>
+<body class="corrida">
+<header class="crown">
+  <div class="crown-in">
+    <a class="logo" href="index.html#/" aria-label="Vai Cair! — início">VAI CAIR<b>!</b></a>
+    <nav class="nav" aria-label="Seções">
+      <a href="index.html#/">Quem cai</a>
+      <a href="index.html#/tabela">Tabela</a>
+      <a href="index.html#/simulador">Simulador</a>
+      <a href="index.html#/jogos">Jogos</a>
+      <a href="corrida.html" aria-current="page">Queda Livre</a>
+      <a href="index.html#/metodo">Como calculamos</a>
+    </nav>
+    <div class="board-status" id="race-status" aria-live="polite"><div class="lamp-row" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="when">Queda Livre 2027</span></div>
+  </div>
+</header>
+
+<div class="race">
+  <section class="stage" aria-label="Corrida em 3D">
+    <canvas id="palco"></canvas>
+
+    <div class="hud-top">
+      <h1 class="race-title">Queda Livre <span>2027</span></h1>
+      <p class="race-sub">O Brasileirão 2027 decidido na bolinha. 20 escudos, 1 km de pista, 4 caem.</p>
+      <div class="race-clock"><span class="num" id="relogio">0:00</span><span id="trecho">Na largada</span></div>
+    </div>
+
+    <div class="hud-bottom" role="toolbar" aria-label="Controles da corrida">
+      <div class="seg" role="group" aria-label="Câmera">
+        <button data-cam="diretor" aria-pressed="true" title="Escolhe sozinha a melhor tomada, como numa transmissão">Diretor</button>
+        <button data-cam="pelotao" aria-pressed="false">Pelotão</button>
+        <button data-cam="lider" aria-pressed="false">Líder</button>
+        <button data-cam="time" aria-pressed="false">Meu time</button>
+        <button data-cam="panorama" aria-pressed="false">Panorama</button>
+        <button data-cam="livre" aria-pressed="false" title="Botão do meio ou direito arrasta · W A S D voa">Livre</button>
+      </div>
+      <div class="seg" role="group" aria-label="Velocidade">
+        <button data-vel="1" aria-pressed="true">1×</button>
+        <button data-vel="2" aria-pressed="false">2×</button>
+        <button data-vel="4" aria-pressed="false">4×</button>
+        <button data-vel="8" aria-pressed="false">8×</button>
+        <button data-vel="0" aria-pressed="false" aria-label="Pausar">Pausa</button>
+      </div>
+      <label class="pick-team-sel"><span class="lbl">Meu time</span>
+        <select id="meu-time"></select>
+      </label>
+      <button class="btn" id="nova">Nova corrida</button>
+      <p class="hint">Botão do meio arrasta a câmera · W A S D voa · role para aproximar · clique num clube para segui-lo</p>
+    </div>
+
+    <div class="legenda" id="legenda" aria-live="polite" hidden></div>
+    <div class="countdown" id="contagem" aria-live="assertive" hidden></div>
+    <div class="loading-3d" id="carregando" role="status">
+      <div class="lamp-row" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <p>Montando a pista…</p>
+    </div>
+  </section>
+
+  <aside class="board" aria-labelledby="t-board">
+    <div class="board-head">
+      <h2 id="t-board">Classificação ao vivo</h2>
+      <p id="board-sub">Ordem na pista, atualizada em tempo real</p>
+    </div>
+    <ol class="rank" id="rank"></ol>
+    <div class="race-feed" id="feed" aria-live="polite"></div>
+  </aside>
+</div>
+
+<div class="result" id="resultado" hidden>
+  <div class="result-in plate" role="dialog" aria-modal="true" aria-labelledby="t-res">
+    <h2 class="h1" id="t-res">Brasileirão 2027 das bolinhas</h2>
+    <div id="res-corpo"></div>
+    <div class="result-actions">
+      <button class="btn dark" id="res-nova">Correr de novo</button>
+      <button class="btn ghost-ink" id="res-copiar">Copiar resultado</button>
+      <button class="btn ghost-ink" id="res-fechar">Ver a pista</button>
+    </div>
+  </div>
+</div>
+
+<noscript><p class="noscript">A corrida precisa de JavaScript e WebGL.</p></noscript>
+<script>
+  // Módulos não carregam abrindo o arquivo direto (file://): avisa como abrir.
+  setTimeout(function () {
+    if (!window.__corridaOk) {
+      var c = document.getElementById("carregando");
+      if (c) c.innerHTML = location.protocol === "file:"
+        ? "<p><b>Abra pelo servidor local.</b> Na pasta do projeto rode <code>python -m http.server 8737</code> e acesse 127.0.0.1:8737/corrida.html.</p>"
+        : "<p>Não deu para iniciar o 3D. Seu navegador precisa de WebGL.</p>";
+    }
+  }, 6000);
+</script>
+<script src="js/snapshot.js"></script>
+<script type="module" src="js/corrida/jogo.js"></script>
+</body>
+</html>
