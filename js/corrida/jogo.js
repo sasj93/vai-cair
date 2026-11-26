@@ -2,7 +2,7 @@
 import * as THREE from "../../vendor/three/three.module.js";
 import RAPIER from "../../vendor/rapier/rapier.mjs";
 import { construirPista, RAIO_BOLA } from "./pista.js?v=20261126c";
-import { criarCorrida, PASSO } from "./fisica.js?v=20261126c";
+import { criarCorrida, PASSO } from "./fisica.js?v=20261126d";
 
 const $ = (id) => document.getElementById(id);
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -314,7 +314,9 @@ const secaoDe = (s) => (pista.secoes.find((x) => s >= x.s0 && s < x.s1) || pista
 
 function novaCorrida() {
   if (corrida) { try { corrida.world.free(); } catch (e) { /* ok */ } }
-  corrida = criarCorrida(RAPIER, pista, TIMES, { semente: (Date.now() % 100000) + 1 });
+  // semente sorteada pelo navegador (31 bits): todo time tem a mesma chance em toda raia
+  const sorteio = crypto.getRandomValues(new Uint32Array(1))[0];
+  corrida = criarCorrida(RAPIER, pista, TIMES, { semente: (sorteio % 2147483645) + 1 });
   eventoLido = 0; acumulado = 0; rodando = true; iniciadaEm = 0;
   malhaPortao.visible = true; portaoDescendo = 0;
   malhaPortao.position.copy(V(pista.portao.pos));

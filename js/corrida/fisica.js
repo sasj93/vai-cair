@@ -20,6 +20,8 @@ export function criarCorrida(RAPIER, pista, times, opts = {}) {
   }
   let semente = (opts.semente || Date.now()) % 2147483647 || 1;
   const rnd = () => { semente = (semente * 16807) % 2147483647; return (semente - 1) / 2147483646; };
+  // os primeiros números deste gerador saem enviesados quando a semente é pequena: descarta alguns
+  for (let k = 0; k < 12; k++) rnd();
 
   // pista (superfície interna)
   const flags = RAPIER.TriMeshFlags ? RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES : undefined;
