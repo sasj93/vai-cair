@@ -200,3 +200,8 @@ body.corrida .crown { position: relative; }
   .rank li .gap { font-size: 12px; }
   .rank .z4-line { left: 8px; right: 8px; height: 3px; }
 }
+
+/* transição com escurecimento (só quando o Diretor muda para um foco muito distante) */
+/* corte de câmera: mergulho curto no escuro (sai em 0,24 s, volta em 0,3 s) */
+.corte { position: absolute; inset: 0; background: var(--crown); opacity: 0; pointer-events: none; transition: opacity .3s ease-out; }
+.corte.on { opacity: 1; transition: opacity .2s ease-in; }

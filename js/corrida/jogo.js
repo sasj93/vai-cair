@@ -136,6 +136,15 @@ function montarPista() {
   instanciar(pista.rebatedores, new THREE.CylinderGeometry(0.8, 0.8, 1.4, 40), new THREE.MeshStandardMaterial({ color: COR.plate, roughness: 0.4 }));
   instanciar(pista.rebatedores.map((r) => ({ ...r })), new THREE.TorusGeometry(0.82, 0.09, 10, 40).rotateX(Math.PI / 2).translate(0, 0.7, 0), new THREE.MeshStandardMaterial({ color: COR.ink, roughness: 0.3 }));
 
+  // há pista (ou funil) embaixo deste ponto? (pilar ali atravessaria a calha de baixo)
+  const pisaEmPista = (x, z, yTopo, sProprio = null, funilProprio = null) => {
+    for (let j = 0; j < pista.N; j += 3) {
+      if (sProprio != null && Math.abs(pista.info[j].s - sProprio) < 8) continue;
+      const e = pista.eixo[j], yj = e[1] + pista.info[j].off;
+      if (yj < yTopo - 0.5 && Math.hypot(e[0] - x, e[2] - z) < pista.info[j].w / 2 + 1.2) return true;
+    }
+    return pista.funis.some((f) => f !== funilProprio && f.yRim + 1.1 < yTopo && Math.hypot(f.centro[0] - x, f.centro[2] - z) < f.Rr + 1.6);
+  };
   // funis: cone com faixas em espiral, borda com aba, tubo e quatro pernas
   const matFunil = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.05 });
   for (const f of pista.funis) {
@@ -145,8 +154,13 @@ function montarPista() {
     g.setIndex(f.desenho.idx); g.computeVertexNormals();
     const mf = new THREE.Mesh(g, matFunil); mf.castShadow = true; mf.receiveShadow = true; scene.add(mf);
     for (let k = 0; k < 4; k++) {
-      const a = Math.PI / 4 + k * Math.PI / 2, x = f.centro[0] + Math.cos(a) * f.Rr * 0.92, z = f.centro[2] + Math.sin(a) * f.Rr * 0.92;
       const yTopo = f.prof(f.Rr * 0.92) - 0.35, h = yTopo - yChao;
+      const desvio = [0, 0.25, -0.25, 0.5, -0.5, 0.7, -0.7].find((d) => {
+        const a = Math.PI / 4 + k * Math.PI / 2 + d;
+        return !pisaEmPista(f.centro[0] + Math.cos(a) * f.Rr * 0.92, f.centro[2] + Math.sin(a) * f.Rr * 0.92, yTopo, null, f);
+      });
+      if (desvio === undefined) continue;
+      const a = Math.PI / 4 + k * Math.PI / 2 + desvio, x = f.centro[0] + Math.cos(a) * f.Rr * 0.92, z = f.centro[2] + Math.sin(a) * f.Rr * 0.92;
       const perna = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.55, h, 10), new THREE.MeshStandardMaterial({ color: 0x2a6b52, roughness: 0.75 }));
       perna.position.set(x, yChao + h / 2, z); perna.castShadow = true; scene.add(perna);
     }
@@ -169,6 +183,7 @@ function montarPista() {
   for (let s = 10; s < pista.comprimento - 5; s += passo) {
     if (evitar(s)) continue;
     const q = pista.quadro(s), base = V(q.C).addScaledVector(V(q.N), -0.4);
+    if (pisaEmPista(base.x, base.z, base.y, s)) continue;
     pil.push({ x: base.x, y: base.y, z: base.z });
   }
   const pilares = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.45, 0.6, 1, 12), new THREE.MeshStandardMaterial({ color: 0x2a6b52, roughness: 0.75 }), pil.length);
@@ -199,7 +214,11 @@ function montarPista() {
     const q = pista.quadro(sec.s0 + 3);
     const lado2 = k % 2 ? 1 : -1;
     const tex = texturaPlaca(sec.nome, { borda: "#FFB300" });
-    const placa = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.6), new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.6 }));
+    // duas faces costas com costas: o nome se lê certo dos dois lados (as câmeras fixas veem a placa por trás)
+    const placa = new THREE.Group(), matPlaca = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 });
+    const frente = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.6), matPlaca), verso = frente.clone();
+    verso.rotation.y = Math.PI; verso.position.z = -0.02;
+    placa.add(frente, verso);
     const pos = V(q.C).addScaledVector(V(q.R), lado2 * (q.w / 2 + 2.2)).addScaledVector(V(q.N), 3.4 + q.off);
     placa.position.copy(pos);
     placa.lookAt(pos.clone().sub(V(q.T)));
@@ -378,7 +397,7 @@ function atualizarTabela() {
   const agora = corrida.estado.t;
   if (corrida.estado.largou && !lider.chegou) {
     if (liderAnterior !== lider.time.id) { liderAnterior = lider.time.id; liderDesde = agora; }
-    else if (liderDesde && agora - liderDesde > 1.5) { narrar(`<b>${lider.time.nome}</b> ${fem(lider.time) ? "assume" : "assume"} a ponta na ${secaoDe(lider.s)}.`); liderDesde = 0; }
+    else if (liderDesde && agora - liderDesde > 1.5) { narrar(`<b>${lider.time.nome}</b> ${fem(lider.time) ? "assume" : "assume"} a ponta ${naSecao(lider.s)}.`); liderDesde = 0; }
   }
   $("trecho").textContent = corrida.estado.largou ? (lider.chegou ? "Chegada" : "Líder: " + secaoDe(lider.s)) : "Na largada";
 }
@@ -435,7 +454,7 @@ sel.addEventListener("change", () => { escolherTime(sel.value); if (sel.value) t
 let modoCam = "diretor";
 function trocarCamera(m) {
   if (m === "time" && !meuTime) { sel.focus(); return; }
-  if (m !== modoCam) transicao = 0.9;
+  if (m !== modoCam) transicao = 1.4;
   modoCam = m;
   const cs = $("cam-sel"); if (cs && cs.value !== m) cs.value = m;
   document.querySelectorAll("[data-cam]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cam === m)));
@@ -557,76 +576,444 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => { teclas.delete(e.key.toLowerCase()); if (e.key === "Shift") teclas.delete("shift"); });
 
-// ---------- câmera ----------
-const alvo = new THREE.Vector3(), alvoSuave = new THREE.Vector3(), posSuave = new THREE.Vector3();
-let camIniciada = false, anguloPanorama = 0, candAtual = 0, testeOclusao = 0, cortar = false, transicao = 0;
-// Algum outro trecho da pista fica entre a câmera e o alvo? Teste barato pelos pontos do eixo,
-// na base local de cada amostra (a calha é larga e baixa: largura/2 de lado, ~2,6 m de altura).
-function ocluido(p, a, sFoco) {
-  const E = pista.eixo, I = pista.info, Rr = pista.lado, Nr = pista.normal;
-  const dx = p.x - a.x, dy = p.y - a.y, dz = p.z - a.z, L2 = dx * dx + dy * dy + dz * dz || 1;
-  for (let i = 0; i < pista.N; i += 3) {
-    if (Math.abs(I[i].s - sFoco) < 24) continue;
-    const c = E[i];
-    let t = ((c[0] - a.x) * dx + (c[1] - a.y) * dy + (c[2] - a.z) * dz) / L2;
-    if (t < 0.05) continue;
-    if (t > 1) t = 1;
-    const qx = a.x + dx * t - c[0], qy = a.y + dy * t - c[1], qz = a.z + dz * t - c[2];
-    const lat = Math.abs(qx * Rr[i][0] + qy * Rr[i][1] + qz * Rr[i][2]);
-    const alt = qx * Nr[i][0] + qy * Nr[i][1] + qz * Nr[i][2];
-    if (lat < I[i].w / 2 + 0.8 && alt > -1 && alt < I[i].parede + 1.2) return true;
-  }
-  return false;
+// ---------- câmera de transmissão ----------
+// Pensada como a transmissão de uma corrida de verdade:
+//  · um "drone" anda sobre um trilho (o eixo da pista suavizado), atrás do foco e acima das paredes;
+//  · tudo passa por molas criticamente amortecidas (SmoothDamp): nada salta, a câmera acelera e freia;
+//  · a física confere a linha de visão (raio contra a geometria fixa): se uma parede ou outro trecho da
+//    pista tapa a bolinha, a câmera sobe (ou chega mais perto) até enxergar;
+//  · onde há pista por cima (pouso embaixo da borda de um salto, calha embaixo de um funil) ela passa POR
+//    CIMA, nunca por dentro;
+//  · nos funis vira grua: enquadra a cuba inteira de cima e só desce quando a bolinha saiu de baixo dela;
+//  · o Diretor escolhe QUEM acompanhar; se o novo foco está longe, corta (escurece) em vez de atravessar
+//    o cenário voando.
+const cimaMundo = new THREE.Vector3(0, 1, 0);
+let anguloPanorama = 0, transicao = 0, relogioCam = 0, simulando = false;
+const medidas = { cortes: 0 };
+const limitar = (x, a, b) => Math.max(a, Math.min(b, x));
+
+function amortecer(atual, alvo, vel, tempo, dt, max = Infinity) {
+  const omega = 2 / Math.max(0.0001, tempo), x = omega * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  let mud = atual - alvo;
+  const maxMud = max * tempo;
+  mud = Math.max(-maxMud, Math.min(maxMud, mud));
+  const alvo2 = atual - mud, tmp = (vel.v + omega * mud) * dt;
+  vel.v = (vel.v - omega * tmp) * e;
+  let out = alvo2 + (mud + tmp) * e;
+  if ((alvo - atual > 0) === (out > alvo)) { out = alvo; vel.v = 0; }
+  return out;
 }
+function amortecerV(atual, alvo, vels, tempo, dt) {
+  atual.x = amortecer(atual.x, alvo.x, vels[0], tempo, dt);
+  atual.y = amortecer(atual.y, alvo.y, vels[1], tempo, dt);
+  atual.z = amortecer(atual.z, alvo.z, vels[2], tempo, dt);
+}
+const suaveE = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+// ---- linha de visão: raio contra a geometria FIXA (bolinhas e peças móveis não contam)
+const raioCam = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
+const QF = RAPIER.QueryFilterFlags || {};
+const FILTRO_FIXO = (QF.ONLY_FIXED ?? 6) | (QF.EXCLUDE_SENSORS ?? 8);
+function tapado(de, para, folga = 0.7) {
+  if (!corrida) return false;
+  const dx = para.x - de.x, dy = para.y - de.y, dz = para.z - de.z, d = Math.hypot(dx, dy, dz);
+  if (d <= folga + 0.05) return false;
+  raioCam.origin = { x: de.x, y: de.y, z: de.z };
+  raioCam.dir = { x: dx / d, y: dy / d, z: dz / d };
+  return corrida.world.castRay(raioCam, d - folga, true, FILTRO_FIXO, undefined, undefined, undefined, naoFino) != null;
+}
+const naoFino = (col) => col.shapeType() !== RAPIER.ShapeType.Cylinder;
+function oQueTapa(de, para) {
+  const dx = para.x - de.x, dy = para.y - de.y, dz = para.z - de.z, d = Math.hypot(dx, dy, dz);
+  raioCam.origin = { x: de.x, y: de.y, z: de.z }; raioCam.dir = { x: dx / d, y: dy / d, z: dz / d };
+  const h = corrida.world.castRay(raioCam, d, true, FILTRO_FIXO, undefined, undefined, undefined, naoFino);
+  if (!h) return null;
+  const t = h.timeOfImpact, py = de.y + (dy / d) * t, sh = h.collider.shapeType();
+  return { forma: sh === RAPIER.ShapeType.TriMesh ? "malha" : sh === RAPIER.ShapeType.Cuboid ? "caixa" : String(sh), aDist: +t.toFixed(1), de: +d.toFixed(1), yRel: +(py - para.y).toFixed(1) };
+}
+function distGeometria(p) {
+  if (!corrida) return Infinity;
+  const h = corrida.world.projectPoint({ x: p.x, y: p.y, z: p.z }, true, FILTRO_FIXO);
+  return h ? Math.hypot(h.point.x - p.x, h.point.y - p.y, h.point.z - p.z) : Infinity;
+}
+
+// ---- trilho suavizado (média gaussiana de ±8 m do chão da pista)
+const NA = pista.N, IA = pista.info, EA = pista.eixo;
+const sAm = Float64Array.from(IA, (x) => x.s);
+const chao = Float64Array.from(EA, (p, i) => p[1] + IA[i].off);
+const trechoDe = new Int16Array(NA);
+pista.runs.forEach((r, k) => { for (let i = r.i0; i <= r.i1; i++) trechoDe[i] = k; });
+const trilho = new Float32Array(NA * 3);
+for (let i = 0; i < NA; i++) {
+  let sx = 0, sy = 0, sz = 0, sw = 0;
+  for (let j = Math.max(0, i - 22); j <= Math.min(NA - 1, i + 22); j++) {
+    const d = sAm[j] - sAm[i];
+    if (Math.abs(d) > 8) continue;
+    const w = Math.exp(-(d * d) / (2 * 3.5 * 3.5));
+    sx += EA[j][0] * w; sy += chao[j] * w; sz += EA[j][2] * w; sw += w;
+  }
+  trilho[i * 3] = sx / sw; trilho[i * 3 + 1] = sy / sw; trilho[i * 3 + 2] = sz / sw;
+}
+// O que há EM CIMA de cada ponto (outro trecho da pista, a cuba de um funil): até onde dá para subir
+// passando por baixo (teto) e a que altura é preciso ir para passar por cima (sobre).
+const teto = new Float32Array(NA).fill(1e9), sobre = new Float32Array(NA);
+for (let i = 0; i < NA; i += 2) {
+  let t = 1e9, so = 0;
+  for (let j = 0; j < NA; j += 3) {
+    if (trechoDe[i] === trechoDe[j] && Math.abs(sAm[i] - sAm[j]) < 30) continue;
+    const dy = chao[j] - chao[i];
+    if (dy <= 0 || dy > 40) continue;
+    if (Math.hypot(EA[j][0] - EA[i][0], EA[j][2] - EA[i][2]) < (IA[i].w + IA[j].w) / 2 + 3) { t = Math.min(t, dy - 0.6); so = Math.max(so, dy + IA[j].parede + 1.6); }
+  }
+  for (const f of pista.funis) {
+    if (f.yFuro <= chao[i] + 0.5) continue;
+    if (Math.hypot(EA[i][0] - f.centro[0], EA[i][2] - f.centro[2]) < f.Rr + 2) { t = Math.min(t, f.yFuro - 1.2 - chao[i]); so = Math.max(so, f.yRim + 1.1 + 1.8 - chao[i]); }
+  }
+  teto[i] = t; sobre[i] = so;
+  if (i + 1 < NA) { teto[i + 1] = t; sobre[i + 1] = so; }
+}
+// Altura mínima e máxima ABSOLUTAS da câmera em cada ponto do trilho: acima das paredes; onde não cabe
+// por baixo do que está em cima, por cima dele. A mínima vira rampa (0,5 m por metro de pista), então a
+// câmera sobe antes do obstáculo e desce depois, como uma grua, sem degrau.
+const yMin = new Float32Array(NA), yMax = new Float32Array(NA);
+for (let i = 0; i < NA; i++) {
+  const piso = IA[i].parede + 1.9;
+  if (teto[i] - 2.4 >= piso + 0.8) { yMin[i] = chao[i] + piso; yMax[i] = chao[i] + teto[i] - 2.4; }
+  else { yMin[i] = chao[i] + Math.max(piso, sobre[i]); yMax[i] = 1e9; }
+}
+for (let i = 1; i < NA; i++) yMin[i] = Math.max(yMin[i], yMin[i - 1] - 0.5 * (sAm[i] - sAm[i - 1]));
+for (let i = NA - 2; i >= 0; i--) yMin[i] = Math.max(yMin[i], yMin[i + 1] - 0.5 * (sAm[i + 1] - sAm[i]));
+
+function idxS(s) { let lo = 0, hi = NA - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (sAm[m] < s) lo = m + 1; else hi = m; } return lo; }
+function pontoTrilho(s, out) {
+  const i = idxS(s), j = Math.max(0, i - 1);
+  const t = sAm[i] > sAm[j] ? Math.max(0, Math.min(1, (s - sAm[j]) / (sAm[i] - sAm[j]))) : 0;
+  return out.set(trilho[j * 3] + (trilho[i * 3] - trilho[j * 3]) * t, trilho[j * 3 + 1] + (trilho[i * 3 + 1] - trilho[j * 3 + 1]) * t, trilho[j * 3 + 2] + (trilho[i * 3 + 2] - trilho[j * 3 + 2]) * t);
+}
+
+// ---- funis: grua por cima da cuba
+// sLivre: primeiro ponto da calha seguinte que já está fora de baixo da cuba
+const livreDe = new Map();
+for (const f of pista.funis) {
+  let i = idxS(f.sOut);
+  while (i < NA - 1 && Math.hypot(EA[i][0] - f.centro[0], EA[i][2] - f.centro[2]) < f.Rr + 2.4) i++;
+  livreDe.set(f, sAm[i]);
+}
+// peso da grua: sobe nos 12 m antes da borda, fica enquanto a bolinha está no funil ou embaixo dele, desce em 14 m
+function vistaFunil(s) {
+  for (const f of pista.funis) {
+    const sL = livreDe.get(f);
+    let p = 0;
+    if (s > f.sIn - 12 && s < f.sIn) p = suaveE((s - (f.sIn - 12)) / 12);
+    else if (s >= f.sIn && s <= sL) p = 1;
+    else if (s > sL && s < sL + 14) p = 1 - suaveE((s - sL) / 14);
+    if (p > 0) return { f, p };
+  }
+  return null;
+}
+// pose da grua: enquadra a cuba inteira; o ângulo é escolhido testando a visão de 9 pontos da cuba
+const gruas = new Map();
+function gruaDe(f) {
+  const asp = Math.round(camera.aspect * 5) / 5;
+  const g0 = gruas.get(f);
+  if (g0 && g0.asp === asp) return g0;
+  const meiaV = (camera.fov * Math.PI) / 360, meia = Math.min(meiaV, Math.atan(Math.tan(meiaV) * camera.aspect));
+  const dist = ((f.Rr + 0.8) / Math.sin(meia)) * 1.02;
+  const olhar = new THREE.Vector3(f.centro[0], f.yRim - f.D * 0.45, f.centro[2]);
+  const amostras = [new THREE.Vector3(f.centro[0], f.yFuro + 0.5, f.centro[2])];
+  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, r = f.Rr * 0.72; amostras.push(new THREE.Vector3(f.centro[0] + Math.cos(a) * r, f.prof(r) + 0.6, f.centro[2] + Math.sin(a) * r)); }
+  // de preferência do lado oposto à entrada: as bolinhas chegam pelo alto do quadro e giram na frente da câmera
+  const base = Math.atan2(f.lado * f.perp[2], f.lado * f.perp[0]);
+  let melhor = null;
+  for (const el of [1.12, 1.0, 1.25]) {
+    for (const d of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.0, -2.0, 2.5, -2.5, Math.PI]) {
+      const az = base + d;
+      const pos = olhar.clone().add(new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)).multiplyScalar(dist));
+      const vis = amostras.filter((a) => !tapado(pos, a, 0.5)).length;
+      const nota = vis * 10 - Math.abs(d) - Math.abs(el - 1.12) * 4 - (distGeometria(pos) < 3 ? 30 : 0);
+      if (!melhor || nota > melhor.nota) melhor = { nota, pos };
+    }
+  }
+  const g = { asp, pos: melhor.pos, olhar };
+  if (corrida) gruas.set(f, g);
+  return g;
+}
+// enquanto a câmera está perto de um funil, ela não desce abaixo da borda dentro do raio da cuba
+// (e fora dele a exigência cai 0,9 m por metro: o caminho de entrada e saída vira um arco de grua)
+function sobreFunil(pos, f) {
+  const r = Math.hypot(pos.x - f.centro[0], pos.z - f.centro[2]), lim = f.Rr + 2.2, topo = f.yRim + 1.1 + 2.6;
+  const precisa = r < lim ? topo : topo - 0.9 * (r - lim);
+  if (pos.y < precisa) pos.y = precisa;
+}
+
+// Perfil de elevação: para cada ponto do trilho e três distâncias (8, 14, 24 m), a física testa se a pista
+// tapa a visão de quem está à frente (borda de salto, curva fechada, volta de cima da espiral) e quanto é
+// preciso subir. Com rampa, a câmera começa a subir ANTES do ponto difícil, em vez de reagir depois.
+const COLS = [8, 14, 24];
+let elevPre = null, backMax = null;
+function prepararElevacao() {
+  const t0 = performance.now();
+  elevPre = COLS.map(() => new Float32Array(NA));
+  backMax = new Float32Array(NA).fill(99);
+  const P = new THREE.Vector3(), Q = new THREE.Vector3(), T = new THREE.Vector3();
+  const noFunil = (x) => pista.funis.some((f) => x > f.sIn - 2 && x < livreDe.get(f));
+  for (let c = 0; c < COLS.length; c++) {
+    const b = COLS[c], alt = limitar(b * 0.5, 4.5, 12), E = elevPre[c];
+    for (let i = 0; i < NA; i += 2) {
+      const sc = sAm[i], sb = sc + b;
+      if (noFunil(sb) || noFunil(sc)) continue;
+      const j = Math.min(NA - 1, idxS(sb));
+      pontoTrilho(sc, P);
+      const y0 = Math.max(yMin[i], Math.min(P.y + alt, yMax[i]));
+      P.y = y0;
+      const j2 = Math.min(NA - 1, j + 1), tx = EA[j2][0] - EA[j][0], tz = EA[j2][2] - EA[j][2], tl = Math.hypot(tx, tz) || 1;
+      const off = Math.max(0, IA[j].w / 2 - 0.9), px = (-tz / tl) * off, pz = (tx / tl) * off;
+      const alvos = [Q.set(EA[j][0], chao[j] + 0.55, EA[j][2]), new THREE.Vector3(EA[j][0] + px, chao[j] + 0.55, EA[j][2] + pz), new THREE.Vector3(EA[j][0] - px, chao[j] + 0.55, EA[j][2] - pz)];
+      const algumTapado = (de) => alvos.some((a) => tapado(de, a));
+      if (!algumTapado(P)) continue;
+      let L = SUBIDAS[SUBIDAS.length - 1], resolveu = false;
+      for (const h of SUBIDAS) {
+        if (y0 + h > yMax[i]) { L = Math.max(0, yMax[i] - y0); break; }
+        if (!algumTapado(T.copy(P).addScaledVector(cimaMundo, h))) { L = h; resolveu = true; break; }
+      }
+      E[i] = L; if (i + 1 < NA) E[i + 1] = L;
+      if (!resolveu) backMax[j] = Math.min(backMax[j], c ? COLS[c - 1] : 5.5);
+    }
+    for (let i = 1; i < NA; i++) E[i] = Math.max(E[i], E[i - 1] - 0.5 * (sAm[i] - sAm[i - 1]));
+    for (let i = NA - 2; i >= 0; i--) E[i] = Math.max(E[i], E[i + 1] - 0.8 * (sAm[i + 1] - sAm[i]));
+  }
+  for (let i = 1; i < NA; i++) backMax[i] = Math.min(backMax[i], backMax[i - 1] + 0.8 * (sAm[i] - sAm[i - 1]));
+  for (let i = NA - 2; i >= 0; i--) backMax[i] = Math.min(backMax[i], backMax[i + 1] + 0.8 * (sAm[i + 1] - sAm[i]));
+  medidas.msElevacao = Math.round(performance.now() - t0);
+}
+function elevacao(sc, back) {
+  if (!elevPre) return 0;
+  const i = idxS(sc);
+  if (back <= COLS[0]) return elevPre[0][i];
+  for (let c = 1; c < COLS.length; c++) {
+    if (back <= COLS[c]) { const t = (back - COLS[c - 1]) / (COLS[c] - COLS[c - 1]); return elevPre[c - 1][i] * (1 - t) + elevPre[c][i] * t; }
+  }
+  return elevPre[COLS.length - 1][i];
+}
+
+// Tripés dos saltos: câmera fixa na beira da pista, de lado para o voo (a tomada clássica de transmissão).
+// A posição é escolhida testando a visão da aproximação, da borda, do meio do voo e do pouso.
+const tripes = new Map();
+function tripeDe(sa) {
+  if (tripes.has(sa)) return tripes.get(sa);
+  const lip = V(sa.borda), dir = V(sa.dir), perp = V(sa.perp), yP = sa.yPouso;
+  const naPista = (ds, dy = 0.5) => { const j = idxS(sa.sLanc + ds); return new THREE.Vector3(EA[j][0], chao[j] + dy, EA[j][2]); };
+  const amostras = [naPista(-12), naPista(-4), lip.clone().setY(lip.y + 0.7), lip.clone().addScaledVector(dir, 4).setY((lip.y + yP) / 2 + 1), naPista(8.4), naPista(14.4)];
+  let melhor = null;
+  for (const lado of [1, -1]) for (const a of [18, 14, 22]) for (const d of [3, 0, 6]) for (const h of [8, 5.5, 11]) {
+    const pos = lip.clone().addScaledVector(dir, a).addScaledVector(perp, lado * d).setY(lip.y + h);
+    const vis = amostras.filter((x) => !tapado(pos, x, 0.5)).length;
+    const nota = vis * 10 - Math.abs(d - 3) * 0.3 - Math.abs(h - 8) * 0.2 - Math.abs(a - 18) * 0.1 - (distGeometria(pos) < 2.5 ? 40 : 0);
+    if (!melhor || nota > melhor.nota) melhor = { nota, pos, vis };
+  }
+  const t = { pos: melhor.pos, ok: melhor.vis >= 5 };
+  if (corrida) tripes.set(sa, t);
+  return t;
+}
+
+// Espiral: entre uma volta e outra há só uns 10 m. Ali a câmera vira perseguição curta por cima da calha
+// (como num bobsled, com a volta de cima passando por cima): longe, ela veria a parede interna, não a bolinha.
+const ESPIRAL = pista.secoes.find((x) => x.nome === "Espiral");
+const pesoEspiral = (x) => (!ESPIRAL ? 0 : Math.min(suaveE((x - ESPIRAL.s0 + 6) / 12), 1 - suaveE((x - ESPIRAL.s1 + 4) / 12)));
+
+const cam = {
+  s: 0, vs: { v: 0 }, back: 14, vb: { v: 0 }, alt: 8, va: { v: 0 }, lat: 0, vl: { v: 0 }, pf: 0, vpf: { v: 0 }, funil: null,
+  ext: 0, vext: { v: 0 }, extAlvo: 0, avanco: 0, vav: { v: 0 }, avancoAlvo: 0, proxVis: 0, livreHa: 0,
+  pos: new THREE.Vector3(), vp: [{ v: 0 }, { v: 0 }, { v: 0 }], olhar: new THREE.Vector3(), vo: [{ v: 0 }, { v: 0 }, { v: 0 }],
+  iniciada: false, encaixar: true, ultimoAlvo: null,
+};
+const alvoSuave = cam.olhar; // ponto olhado (usado pela câmera livre e pelo sol)
+const tA = new THREE.Vector3(), tB = new THREE.Vector3(), tC = new THREE.Vector3(), tD = new THREE.Vector3(), tE = new THREE.Vector3();
+
+function aplicarSuave(pos, olhar, dt, tPos = 0.18, tOlhar = 0.24) {
+  if (!cam.iniciada) {
+    cam.pos.copy(pos); cam.olhar.copy(olhar); cam.iniciada = true;
+    cam.vp.forEach((v) => (v.v = 0)); cam.vo.forEach((v) => (v.v = 0));
+  }
+  const lento = transicao > 0 ? 2.5 : 1;
+  amortecerV(cam.pos, pos, cam.vp, tPos * lento, dt);
+  amortecerV(cam.olhar, olhar, cam.vo, tOlhar * lento, dt);
+  camera.position.copy(cam.pos); camera.up.copy(cimaMundo); camera.lookAt(cam.olhar);
+}
+
+// corte com escurecimento (só quando o novo foco está longe demais para deslizar até ele)
+let cortando = false;
+function corte(acao) {
+  const el = $("corte");
+  if (simulando || !el || reduzMovimento) { acao(); return; }
+  cortando = true; el.classList.add("on");
+  setTimeout(() => { acao(); setTimeout(() => { el.classList.remove("on"); cortando = false; }, 60); }, 240);
+}
+function saltarPara(s, motivo = "longe") {
+  medidas.porMotivo = medidas.porMotivo || {}; medidas.porMotivo[motivo] = (medidas.porMotivo[motivo] || 0) + 1;
+  cam.s = s; cam.vs.v = 0; cam.iniciada = false; cam.encaixar = true;
+  cam.ext = cam.extAlvo = 0; cam.avanco = cam.avancoAlvo = 0; cam.vext.v = 0; cam.vav.v = 0;
+  medidas.cortes++;
+}
+
+// Linha de visão (10 vezes por segundo): se a física diz que algo tapa o foco, sobe a câmera o mínimo que
+// resolve; se não dá para subir (há pista em cima), chega mais perto. Volta devagar quando fica livre.
+const SUBIDAS = [1.5, 3, 5, 8, 12, 17];
+const todosTapados = (de, focos) => focos.every((f) => tapado(de, f));
+function conferirVisao(alvoPos, focos, dt) {
+  cam.proxVis -= dt;
+  if (cam.proxVis > 0 || !focos || !focos.length) return;
+  cam.proxVis = 0.1;
+  const pos = cam.iniciada ? cam.pos : alvoPos, i = idxS(cam.s - cam.back);
+  const tapaReal = todosTapados(pos, focos), tapaAlvo = todosTapados(alvoPos, focos);
+  cam.dbg = (tapaReal ? "R" : "r") + (tapaAlvo ? "A" : "a");
+  if (tapaReal && tapaAlvo) {
+    cam.livreHa = 0;
+    for (const h of SUBIDAS) {
+      if (alvoPos.y + h > yMax[i]) { cam.dbg += " teto"; break; }
+      if (!todosTapados(tE.copy(alvoPos).addScaledVector(cimaMundo, h), focos)) { cam.extAlvo = Math.min(22, cam.extAlvo + h); cam.dbg += " +" + h; return; }
+    }
+    cam.dbg += " avanca";
+    if (cam.back - cam.avancoAlvo > 3) cam.avancoAlvo = Math.min(cam.back - 2, cam.avancoAlvo + 3);
+    else cam.extAlvo = Math.min(22, cam.extAlvo + 2);
+    return;
+  }
+  cam.livreHa += 0.1;
+  if (cam.livreHa < 1) return;
+  if (cam.avancoAlvo > 0) { cam.avancoAlvo = Math.max(0, cam.avancoAlvo - 1.5); cam.livreHa = 0.6; return; }
+  if (cam.extAlvo > 0) {
+    const desce = Math.min(cam.extAlvo, 1.5);
+    if (!todosTapados(tE.copy(alvoPos).addScaledVector(cimaMundo, -desce), focos)) cam.extAlvo -= desce;
+    cam.livreHa = 0.6;
+  }
+}
+
+// alvo: { s, olhar (Vector3), back, alt, lat, peso, focos: [Vector3] }
+function cameraTrilho(alvoC, dt) {
+  const wEsp = alvoC.tripe ? 0 : pesoEspiral(alvoC.sf ?? alvoC.s);
+  if (wEsp > 0 && alvoC.focos && alvoC.sf != null) {
+    alvoC = { ...alvoC, s: alvoC.s + (alvoC.sf - alvoC.s) * wEsp, olhar: alvoC.olhar.clone().lerp(alvoC.focos[0], wEsp), peso: (alvoC.peso ?? 0.6) + (0.8 - (alvoC.peso ?? 0.6)) * wEsp };
+  }
+  cam.ultimoAlvo = alvoC;
+  if (cortando) return;
+  if (!elevPre && corrida) prepararElevacao();
+  // tripé (câmera fixa): entra e sai por corte; parada no lugar, só gira para acompanhar
+  if (alvoC.tripe) {
+    if (cam.tripe !== alvoC.tripe) { cam.tripe = alvoC.tripe; corte(() => { cam.iniciada = false; medidas.cortes++; medidas.porMotivo = medidas.porMotivo || {}; medidas.porMotivo["tripe"] = (medidas.porMotivo["tripe"] || 0) + 1; }); if (cortando) return; }
+    cam.s = alvoC.s; cam.vs.v = 0;
+    aplicarSuave(alvoC.tripe.pos, alvoC.olhar, dt, 0.18, 0.22);
+    return;
+  }
+  if (cam.tripe) { cam.tripe = null; const s = alvoC.s; corte(() => saltarPara(s, "sai-tripe")); if (cortando) return; }
+  const longe = alvoC.cortarAlem ?? 45;
+  if (cam.iniciada && (Math.abs(alvoC.s - cam.s) > longe || alvoC.s < cam.s - cam.back + 3)) { const s = alvoC.s, m = alvoC.s < cam.s ? "re" : "longe"; corte(() => saltarPara(s, m)); if (cortando) return; }
+  if (!cam.iniciada) cam.s = alvoC.s;
+  cam.s = amortecer(cam.s, alvoC.s, cam.vs, transicao > 0 ? 1.0 : 0.5, dt, 60);
+  cam.ext = amortecer(cam.ext, cam.extAlvo, cam.vext, cam.extAlvo > cam.ext ? 0.25 : 1.4, dt);
+  cam.avanco = amortecer(cam.avanco, cam.avancoAlvo, cam.vav, 0.5, dt);
+  const wE = pesoEspiral(cam.s), b0 = alvoC.back * zoom;
+  const backAlvo = Math.max(1.2, Math.min(b0 + (Math.min(b0, 7) - b0) * wE, backMax ? backMax[idxS(cam.s)] : 99) - cam.avanco);
+  cam.back = cam.encaixar ? backAlvo : amortecer(cam.back, backAlvo, cam.vb, 0.9, dt);
+  let sc = cam.s - cam.back;
+  // depois de um funil, a câmera nunca recua para debaixo da cuba (nem com o pelotão espalhado)
+  const sf = alvoC.sf ?? cam.s, vfA = vistaFunil(cam.s), vfB = vistaFunil(sf);
+  const vf = !vfA ? vfB : !vfB ? vfA : vfB.p > vfA.p ? vfB : vfA;
+  for (const f of pista.funis) { const sL = livreDe.get(f); if (cam.s > f.sOut && sc < sL && sc > f.sIn - 1) sc = Math.min(cam.s, sL); }
+  const i = idxS(sc);
+  const P = pontoTrilho(sc, tA), P2 = pontoTrilho(sc + 1.2, tB);
+  const a0 = alvoC.alt * zoom + inclina * 9;
+  let y = P.y + a0 + (6.5 - a0) * wE + elevacao(sc, cam.back) + cam.ext;
+  y = Math.max(yMin[i], Math.min(y, yMax[i]));
+  cam.alt = cam.encaixar ? y - P.y : amortecer(cam.alt, y - P.y, cam.va, 0.6, dt);
+  cam.lat = cam.encaixar ? alvoC.lat || 0 : amortecer(cam.lat, alvoC.lat || 0, cam.vl, 0.9, dt);
+  const dirx = P2.x - P.x, dirz = P2.z - P.z, l = Math.hypot(dirx, dirz) || 1;
+  const pos = tC.copy(P).addScaledVector(cimaMundo, cam.alt);
+  pos.x += (-dirz / l) * cam.lat; pos.z += (dirx / l) * cam.lat;
+  // olha um pouco à frente no trilho, puxado para onde as bolinhas de fato estão
+  const olhar = pontoTrilho(cam.s + 4, tD).addScaledVector(cimaMundo, 0.7).lerp(alvoC.olhar, alvoC.peso ?? 0.6);
+  if (giro) { const off = pos.clone().sub(olhar).applyAxisAngle(cimaMundo, giro); pos.copy(olhar).add(off); }
+  // funil: mistura com a grua e mantém a câmera acima da borda
+  if (vf) cam.funil = vf.f;
+  const pAlvo = vf ? vf.p : 0;
+  cam.pf = cam.encaixar ? pAlvo : amortecer(cam.pf, pAlvo, cam.vpf, 0.6, dt);
+  if (cam.funil && cam.pf > 0.001) {
+    const g = gruaDe(cam.funil), w = suaveE(cam.pf), sL = livreDe.get(cam.funil);
+    let alvoG = g.olhar;
+    if (cam.s > cam.funil.sOut) {
+      const u = suaveE((cam.s - cam.funil.sOut) / Math.max(1, sL - cam.funil.sOut));
+      alvoG = tE.copy(g.olhar).lerp(pontoTrilho(sL + 3, new THREE.Vector3()).addScaledVector(cimaMundo, 0.5), u * 0.8);
+    }
+    pos.lerp(g.pos, w); olhar.lerp(alvoG, w * 0.85);
+    sobreFunil(pos, cam.funil);
+  }
+  cam.encaixar = false;
+  if (cam.pf < 0.02) conferirVisao(pos, alvoC.focos || [alvoC.olhar], dt);
+  else { cam.extAlvo = 0; cam.avancoAlvo = 0; cam.dbg = "grua"; }
+  aplicarSuave(pos, olhar, dt);
+}
+
+// ---------- quem acompanhar ----------
+const media = (bolas) => { const v = new THREE.Vector3(); bolas.forEach((b) => v.add(posDe(b))); return v.multiplyScalar(1 / Math.max(1, bolas.length)); };
 const posDe = (b) => { const t = b.body.translation(); return new THREE.Vector3(t.x, t.y, t.z); };
-const velDe = (b) => { const v = b.body.linvel(); return new THREE.Vector3(v.x, v.y, v.z); };
-
-// seguir um grupo de bolinhas por trás, com desvio automático quando outro trecho tapa a vista
-function seguir(grupo, distBase, dt, k, lateral = 0) {
-  const centro = new THREE.Vector3(); let sFoco = 0;
-  grupo.forEach((b) => { centro.add(posDe(b)); sFoco += b.s; });
-  centro.multiplyScalar(1 / grupo.length); sFoco /= grupo.length;
-  let espalha = 0; grupo.forEach((b) => { espalha = Math.max(espalha, posDe(b).distanceTo(centro)); });
-  const dist = Math.max(distBase, Math.min(48, espalha * 0.95 + distBase));
-  // antecipa pela velocidade média (câmera "lê" a jogada)
-  const vm = new THREE.Vector3(); grupo.forEach((b) => vm.add(velDe(b))); vm.multiplyScalar(1 / grupo.length);
-  const q = pista.quadro(sFoco), T = V(q.T), N = V(q.N), R = V(q.R);
-  alvo.copy(centro).addScaledVector(vm, 0.35).addScaledVector(T, 1.5);
-  const fora = Math.sign(pista.info[q.i].k) > 0 ? -1 : 1;
-  const base = lateral ? [[0.15, 0.32 + inclina, lateral, 1]] : [[-0.62, 0.62 + inclina, 0.4, 1]];
-  const cands = [
-    ...base, [-0.25, 0.32 + inclina * 0.5, 0.95 * fora, 1],
-    [-0.62, 0.62 + inclina, 0.4, 0.55], [-0.25, 0.32, 0.95 * fora, 0.55], [-0.9, 0.28, 0.15, 0.38],
-  ].map(([t, n, r, f]) => {
-    const d = new THREE.Vector3().addScaledVector(T, t).addScaledVector(N, n).addScaledVector(R, r).normalize();
-    d.applyAxisAngle(new THREE.Vector3(0, 1, 0), giro);
-    return centro.clone().addScaledVector(d, dist * zoom * f);
-  });
-  if (--testeOclusao <= 0) {
-    testeOclusao = 8;
-    if (ocluido(cands[candAtual] || cands[0], alvo, sFoco)) {
-      let escolhido = cands.length - 1;
-      for (let c = 0; c < cands.length; c++) if (!ocluido(cands[c], alvo, sFoco)) { escolhido = c; break; }
-      candAtual = escolhido;
-    } else if (candAtual > 0 && !ocluido(cands[0], alvo, sFoco)) candAtual = 0;
+function ativosOrdenados() { return corrida.classificacao().filter((b) => !b.chegou); }
+// pelotão com pesos suaves (quem está a até 18 m do líder conta inteiro; de 18 a 34 m vai sumindo):
+// ninguém entra ou sai do enquadramento de repente, então o ponto olhado não dá saltos
+function alvoPelotao() {
+  const ativos = ativosOrdenados(), lista = ativos.length ? ativos : corrida.bolas.slice();
+  const s0 = lista[0].s, p = new THREE.Vector3();
+  let sw = 0, ss = 0, sMin = s0;
+  for (const b of lista) {
+    const g = s0 - b.s, w = g < 18 ? 1 : 1 - suaveE((g - 18) / 16);
+    if (w <= 0) continue;
+    sw += w; ss += b.s * w; p.addScaledVector(posDe(b), w); sMin = Math.min(sMin, b.s + (1 - w) * g);
   }
-  aplicar(cands[Math.min(candAtual, cands.length - 1)], alvo, dt, k);
+  const sm = ss / sw; p.multiplyScalar(1 / sw);
+  const lider = posDe(lista[0]);
+  let lat = 0;
+  for (const b of lista) if (s0 - b.s < 26) lat = Math.max(lat, Math.hypot(posDe(b).x - p.x, posDe(b).z - p.z) - Math.abs(b.s - sm));
+  const back = limitar(Math.max((s0 - sMin) * 0.7 + 9, lat * 1.5 + 5), 9, 28);
+  return { s: sm + 0.3 * (s0 - sm), sf: s0, olhar: p.lerp(lider, 0.25), back, alt: limitar(back * 0.6, 5.5, 14), lat: 0, peso: 0.55, focos: [lider] };
 }
-function aplicar(pos, olhar, dt, k) {
-  if (!camIniciada || cortar) { posSuave.copy(pos); alvoSuave.copy(olhar); camIniciada = true; cortar = false; }
-  const kk = transicao > 0 ? Math.max(k, 4.5) : k;
-  const a = 1 - Math.exp(-dt * kk), a2 = 1 - Math.exp(-dt * kk * 1.6);
-  posSuave.lerp(pos, a); alvoSuave.lerp(olhar, a2);
-  camera.position.copy(posSuave); camera.lookAt(alvoSuave);
+function alvoBola(b, perto = false) {
+  const p = posDe(b);
+  return { s: b.s, sf: b.s, olhar: p, back: perto ? 7.5 : 9, alt: perto ? 5 : 6, lat: 0, peso: 0.7, focos: [p] };
+}
+function alvoPar(par) {
+  const vivos = par.filter((b) => !b.chegou), l = vivos.length ? vivos : par;
+  const m = media(l), abre = l.length > 1 ? posDe(l[0]).distanceTo(posDe(l[1])) : 0, back = limitar(abre * 1.3 + 6, 7.5, 16);
+  return { s: Math.max(...l.map((b) => b.s)), olhar: m, back, alt: back * 0.62, lat: 0, peso: 0.8, focos: l.map(posDe) };
+}
+// tomada lateral: só em trecho aberto e quase reto, e do lado em que a física diz que nada tapa
+function poseLateral(b, lado) {
+  const i = idxS(b.s), P = pontoTrilho(b.s + 1.5, new THREE.Vector3()), P2 = pontoTrilho(b.s + 2.7, new THREE.Vector3());
+  const dx = P2.x - P.x, dz = P2.z - P.z, l = Math.hypot(dx, dz) || 1, lat = lado * (IA[i].w / 2 + 3.4);
+  return P.addScaledVector(cimaMundo, IA[i].parede + 4.2).add(new THREE.Vector3((-dz / l) * lat, 0, (dx / l) * lat));
+}
+function ladoLateral(b) {
+  const i = idxS(b.s);
+  if (Math.abs(IA[i].k) > 0.03 || teto[i] < 14 || vistaFunil(b.s) || pista.saltos.some((sa) => b.s > sa.sLanc - 12 && b.s < sa.sLanc + 22)) return 0;
+  const foco = posDe(b);
+  for (const lado of diretor.ladoPref > 0 ? [1, -1] : [-1, 1]) {
+    const pos = poseLateral(b, lado);
+    if (!tapado(pos, foco) && distGeometria(pos) > 2.2) return lado;
+  }
+  return 0;
+}
+function alvoLateral(b, lado) {
+  const p = posDe(b), i = idxS(b.s);
+  return { s: b.s + 1.5, olhar: p, back: 1.5, alt: IA[i].parede + 4.2, lat: lado * (IA[i].w / 2 + 3.4), peso: 0.85, focos: [p] };
 }
 
-// ---------- Diretor: escolhe a melhor tomada, como numa transmissão de TV ----------
+// ---------- Diretor: escolhe QUEM acompanhar; a câmera desliza até lá (ou corta, se for longe) ----------
 const legendaEl = $("legenda");
 const TELA_PEQUENA = matchMedia("(max-width: 960px), (max-height: 560px)");
-const diretor = { tomada: null, desde: -99, proxTeste: 0, alterna: false };
+const diretor = { tomada: null, desde: -99, proxTeste: 0, alterna: false, ladoPref: 1 };
+// "no Redemoinho", "na Espiral", "nos Martelos"…
+const ARTIGO = { Redemoinho: "no", Trampolim: "no", Salto: "no", "Salto final": "no", Pouso: "no", "Pouso final": "no", Ziguezague: "no", Ralo: "no", Pachinko: "no", "Buraco Negro": "no", Voo: "no", Martelos: "nos", Moinhos: "nos", Pistões: "nos", Rebatedores: "nos", Hélices: "nas", Cortinas: "nas", Curvas: "nas" };
+const naSecao = (s) => { const n = secaoDe(s); return (ARTIGO[n] || "na") + " " + n; };
 function legenda(txt) {
-  if (!legendaEl) return;
-  if (!txt) { legendaEl.hidden = true; return; }
+  if (!legendaEl || simulando) return;
+  if (!txt) { legendaEl.hidden = true; legendaEl.dataset.txt = ""; return; }
   if (legendaEl.dataset.txt !== txt) {
     legendaEl.dataset.txt = txt; legendaEl.innerHTML = "<b>" + txt + "</b>"; legendaEl.hidden = false;
     legendaEl.classList.remove("in", "sumiu"); void legendaEl.offsetWidth; legendaEl.classList.add("in");
@@ -634,92 +1021,88 @@ function legenda(txt) {
     if (TELA_PEQUENA.matches) legendaEl._t = setTimeout(() => legendaEl.classList.add("sumiu"), 4000);
   }
 }
-function ativosOrdenados() { return corrida.classificacao().filter((b) => !b.chegou); }
 function candidatosTomada() {
-  const cl = corrida.classificacao(), ativos = cl.filter((b) => !b.chegou), lid = ativos[0], c = [];
-  const ultimaChegada = corrida.estado.eventos.filter((e) => e.tipo === "chegada").slice(-1)[0];
-  const est = corrida.estado;
-  if (!est.largou || est.t - est.tLargada < 9) c.push({ tipo: "largada", nota: 200, txt: est.largou ? "Portão aberto: ladeira abaixo!" : "Largada: 20 escudos lado a lado" });
-  if (lid && pista.chegada.s - lid.s < 55) c.push({ tipo: "chegada", nota: 100, txt: "Reta final · " + lid.time.nome + " na frente" });
-  else if (ultimaChegada && corrida.estado.t - ultimaChegada.t < 3) c.push({ tipo: "chegada", nota: 95, txt: "Chegada!" });
-  for (const sa of pista.saltos) {
-    const voando = ativos.slice(0, 14).filter((b) => b.s > sa.sLanc - 16 && b.s < sa.sLanc + 14);
-    if (voando.length) c.push({ tipo: "salto", sa, nota: 72, txt: sa.nome + " · " + voando[0].time.nome + " decola" });
+  const cl = corrida.classificacao(), ativos = cl.filter((b) => !b.chegou), lid = ativos[0], est = corrida.estado, c = [];
+  if (!est.largou || est.t - est.tLargada < 6) {
+    c.push({ id: "largada", nota: 200, txt: est.largou ? "Portão aberto: ladeira abaixo!" : "Largada: 20 escudos lado a lado",
+      alvo: () => { const m = media(corrida.bolas); return est.largou ? { ...alvoPelotao(), olhar: m, back: 20, alt: 11, focos: [m] } : { s: pista.sPortao - 1, olhar: m, back: 20, alt: 11, lat: 0, peso: 0.5, focos: [m] }; } });
+    return c;
   }
+  const ev1 = est.eventos.find((e) => e.tipo === "chegada" && e.lugar === 1);
+  if (ev1 && est.t - ev1.t < 4) { const vb = corrida.bolas.find((b) => b.time.id === ev1.id); c.push({ id: "vencedor", nota: 150, txt: vb.time.nome + " vence a corrida!", alvo: () => alvoBola(vb) }); }
+  if (lid && pista.chegada.s - lid.s < 45) c.push({ id: "chegada", nota: 100, txt: "Reta final · " + lid.time.nome + " na frente", alvo: () => alvoBola(ativosOrdenados()[0] || lid) });
   for (const f of pista.funis) {
     const dentro = ativos.filter((b) => b.s >= f.sIn && b.s < f.sOut);
-    if (dentro.length >= 3) c.push({ tipo: "funil", f, nota: 58 + dentro.length * 2 - cl.indexOf(dentro[0]) * 0.5, txt: f.nome + " · " + dentro.length + " bolinhas girando" });
+    if (dentro.length >= 3) c.push({ id: "funil-" + f.nome, nota: 58 + dentro.length * 2, txt: f.nome + " · " + dentro.length + " bolinhas girando",
+      alvo: () => {
+        const d = corrida.bolas.filter((b) => !b.chegou && b.s >= f.sIn - 2 && b.s < f.sOut);
+        const dd = d.filter((b) => b.s >= f.sIn);
+        return d.length ? { s: d.reduce((a, b) => a + b.s, 0) / d.length, olhar: media(d), back: 10, alt: 6, lat: 0, peso: 0.6, focos: (dd.length ? dd : d).slice(0, 3).map(posDe), cortarAlem: 16 } : alvoPelotao();
+      } });
   }
-  if (ativos.length >= 2 && ativos[0].s - ativos[1].s < 1.3 && corrida.estado.largou) c.push({ tipo: "perseguir", bolas: [ativos[0], ativos[1]], nota: 55, txt: "Briga pela ponta: " + ativos[0].time.nome + " × " + ativos[1].time.nome });
+  for (const sa of pista.saltos) {
+    const tp = tripeDe(sa);
+    if (!tp.ok) continue;
+    const perto = (b) => b.s > sa.sLanc - 16 && b.s < sa.sLanc + 12;
+    const voando = ativos.filter(perto);
+    if (!voando.length) continue;
+    const lidPula = perto(lid);
+    c.push({ id: "salto-" + sa.nome, nota: lidPula ? 100 : 40 + voando.length * 4, txt: (lidPula ? lid.time.nome + " voa " : "Voo ") + naSecao(sa.sLanc - 1),
+      alvo: () => {
+        // ponto olhado: média ponderada de quem está no lance (peso some nas pontas da janela: sem saltos)
+        const p = new THREE.Vector3(), fs = []; let sw = 0, ss = 0;
+        for (const b of corrida.bolas) {
+          if (b.chegou) continue;
+          const w = 1 - Math.abs(b.s - (sa.sLanc + 1)) / 15;
+          if (w <= 0) continue;
+          const q = posDe(b);
+          p.addScaledVector(q, w); sw += w; ss += b.s * w; fs.push(q);
+        }
+        if (!sw) return { ...alvoPelotao(), tripe: null };
+        p.multiplyScalar(1 / sw);
+        return { s: ss / sw, olhar: p, back: 9, alt: 5, lat: 0, peso: 1, focos: fs, tripe: tp };
+      } });
+  }
+  if (ativos.length >= 2 && ativos[0].s - ativos[1].s < 1.5) { const par = [ativos[0], ativos[1]]; c.push({ id: "ponta-" + par[0].time.id + par[1].time.id, nota: 55, txt: "Briga pela ponta: " + par[0].time.nome + " × " + par[1].time.nome, alvo: () => alvoPar(par) }); }
   const n = cl.length;
-  if (n >= 17 && !cl[n - 5].chegou && !cl[n - 4].chegou && cl[n - 5].s - cl[n - 4].s < 1.6 && corrida.estado.largou) c.push({ tipo: "perseguir", bolas: [cl[n - 5], cl[n - 4]], nota: 50, txt: "Briga contra o Z4: " + cl[n - 5].time.nome + " × " + cl[n - 4].time.nome });
+  if (n >= 17 && !cl[n - 5].chegou && !cl[n - 4].chegou && cl[n - 5].s - cl[n - 4].s < 1.8) { const par = [cl[n - 5], cl[n - 4]]; c.push({ id: "z4-" + par[0].time.id + par[1].time.id, nota: 50, txt: "Briga contra o Z4: " + par[0].time.nome + " × " + par[1].time.nome, alvo: () => alvoPar(par) }); }
   if (lid) {
-    c.push({ tipo: "pelotao", nota: diretor.alterna ? 21 : 20, txt: corrida.estado.largou ? "Pelotão na " + secaoDe(lid.s) : "Na largada: 20 escudos, uma linha só" });
-    c.push({ tipo: "lateral", b: lid, nota: diretor.alterna ? 20 : 21, txt: lid.time.nome + " lidera na " + secaoDe(lid.s) });
+    c.push({ id: "pelotao", nota: diretor.alterna ? 20 : 22, txt: "Pelotão " + naSecao(lid.s), alvo: () => alvoPelotao() });
+    c.push({ id: "lider", nota: diretor.alterna ? 22 : 20, txt: lid.time.nome + " lidera " + naSecao(lid.s), alvo: () => alvoBola(ativosOrdenados()[0] || lid) });
+    const lado = ladoLateral(lid);
+    if (lado) c.push({ id: "lateral" + lado, nota: 19, txt: lid.time.nome + " " + naSecao(lid.s), alvo: () => alvoLateral(ativosOrdenados()[0] || lid, lado) });
+  } else {
+    c.push({ id: "fim", nota: 10, txt: "Corrida encerrada", alvo: () => ({ s: pista.chegada.s + 10, olhar: V(pista.chegada.pos), back: 22, alt: 12, lat: 0, peso: 0.4 }) });
   }
   return c.sort((a, b) => b.nota - a.nota);
 }
-function mesmaTomada(a, b) { return a && b && a.tipo === b.tipo && a.f === b.f && a.sa === b.sa && (a.bolas ? b.bolas && a.bolas[0] === b.bolas[0] : true); }
 function cameraDiretor(dt) {
-  const t = performance.now() / 1000;
-  if (t >= diretor.proxTeste) {
+  const t = relogioCam;
+  if (t >= diretor.proxTeste || !diretor.tomada) {
     diretor.proxTeste = t + 0.5;
-    const cands = candidatosTomada(), melhor = cands[0], atual = diretor.tomada;
-    const idade = t - diretor.desde;
-    const aindaVale = atual && cands.find((c) => mesmaTomada(c, atual));
-    let troca = false;
-    if (!atual || !aindaVale) troca = idade > 1.2 || !atual;
-    else if (melhor && !mesmaTomada(melhor, atual) && melhor.nota >= 95 && atual.tipo !== "chegada" && idade > 1.5) troca = true;
-    else if (melhor && !mesmaTomada(melhor, atual) && melhor.nota > aindaVale.nota && idade > 6) troca = true;
-    else if (idade > 13 && atual.tipo !== "largada" && atual.tipo !== "chegada") { troca = true; diretor.alterna = !diretor.alterna; }
-    if (troca && melhor) {
-      const escolha = idade > 13 && cands.length > 1 && mesmaTomada(melhor, atual) ? cands[1] : melhor;
-      const fixa = escolha.tipo === "funil" || escolha.tipo === "salto" || escolha.tipo === "chegada";
-      if (fixa) cortar = true; else transicao = 0.9;
-      diretor.tomada = escolha; diretor.desde = t; candAtual = 0;
-    } else if (aindaVale) diretor.tomada = { ...atual, txt: aindaVale.txt, bolas: aindaVale.bolas || atual.bolas, b: aindaVale.b || atual.b };
+    const cands = candidatosTomada(), melhor = cands[0], atual = diretor.tomada, idade = t - diretor.desde;
+    const aindaVale = atual && cands.find((c) => c.id === atual.id);
+    let escolha = null;
+    if (!atual || (!aindaVale && idade > 1.5)) escolha = melhor;
+    else if (melhor && melhor.id !== atual.id && melhor.nota >= 100 && idade > 1.5 && !(aindaVale && aindaVale.nota >= melhor.nota)) escolha = melhor;
+    else if (melhor && melhor.id !== atual.id && melhor.nota > (aindaVale ? aindaVale.nota : 0) + 5 && idade > 6) escolha = melhor;
+    else if (idade > 12 && cands.length > 1) { diretor.alterna = !diretor.alterna; diretor.ladoPref = -diretor.ladoPref; escolha = cands.find((c) => c.id !== atual.id) || melhor; }
+    if (escolha && (!atual || escolha.id !== atual.id)) { diretor.tomada = escolha; diretor.desde = t; transicao = 1.4; }
+    else if (aindaVale) diretor.tomada = aindaVale;
+    if (!diretor.tomada) diretor.tomada = melhor;
   }
-  const tm = diretor.tomada;
-  if (!tm) return;
-  legenda(tm.txt);
-  const up = new THREE.Vector3(0, 1, 0);
-  if (tm.tipo === "largada") {
-    const q0 = pista.quadro(pista.sPortao + 16), q1 = pista.quadro(pista.sPortao - 1);
-    const lid = ativosOrdenados()[0];
-    const olhar = corrida.estado.largou && lid ? posDe(lid).lerp(V(q1.C), 0.4) : V(q1.C);
-    aplicar(V(q0.C).addScaledVector(V(q0.N), 7).addScaledVector(V(q0.R), 4), olhar, dt, 1.8);
-  } else if (tm.tipo === "chegada") {
-    const ch = pista.chegada, T = V(ch.T), N = V(ch.N), R = V(ch.R);
-    aplicar(V(ch.pos).addScaledVector(T, 10).addScaledVector(N, 3.6).addScaledVector(R, ch.largura / 2 + 3.5), V(ch.pos).addScaledVector(T, -14).addScaledVector(N, 0.6), dt, 2);
-  } else if (tm.tipo === "funil") {
-    // do lado oposto ao da calha que chega (ela fica em −lado·perp a partir do centro), girando devagar
-    const f = tm.f, ang = Math.atan2(f.lado * f.perp[2], f.lado * f.perp[0]) - 0.35 + (performance.now() / 1000 - diretor.desde) * 0.1;
-    const raio = f.Rr * 1.35;
-    const pos = new THREE.Vector3(f.centro[0] + Math.cos(ang) * raio, f.yRim + f.Rr * 0.95 + 3, f.centro[2] + Math.sin(ang) * raio);
-    aplicar(pos, new THREE.Vector3(f.centro[0], f.yFuro + 1.4, f.centro[2]), dt, 2.5);
-  } else if (tm.tipo === "salto") {
-    const sa = tm.sa, B = V(sa.borda), dir = V(sa.dir), perp = V(sa.perp);
-    aplicar(B.clone().addScaledVector(perp, 19).addScaledVector(dir, -2).addScaledVector(up, 9), B.clone().addScaledVector(dir, 5).addScaledVector(up, -3), dt, 2);
-  } else if (tm.tipo === "perseguir") {
-    seguir(tm.bolas.filter((b) => !b.chegou).length ? tm.bolas.filter((b) => !b.chegou) : tm.bolas, 7, dt, 3.2);
-  } else if (tm.tipo === "lateral") {
-    const b = ativosOrdenados()[0] || tm.b;
-    seguir([b], 9, dt, 2.6, 1.1);
-  } else {
-    const ativos = ativosOrdenados(); const lista = ativos.length ? ativos : corrida.bolas.slice();
-    let grupo = lista.filter((b) => b.s >= lista[0].s - 45);
-    if (grupo.length < 4) grupo = lista.slice(0, Math.min(4, lista.length));
-    seguir(grupo, 12, dt, 2.4);
-  }
+  legenda(diretor.tomada.txt);
+  cameraTrilho(diretor.tomada.alvo(), dt);
 }
 
 function atualizarCamera(dt) {
+  relogioCam += dt;
   if (transicao > 0) transicao -= dt;
   if (modoCam !== "diretor") legenda(null);
   if (modoCam === "diretor") return cameraDiretor(dt);
   if (modoCam === "livre") {
     const vel = (teclas.has("shift") ? 60 : 18) * dt;
-    const frente = new THREE.Vector3(-Math.cos(livre.az), 0, -Math.sin(livre.az)), direita = new THREE.Vector3(-Math.sin(livre.az), 0, Math.cos(livre.az)).negate();
+    const frente = new THREE.Vector3(-Math.cos(livre.az), 0, -Math.sin(livre.az)), direita = new THREE.Vector3(Math.sin(livre.az), 0, -Math.cos(livre.az));
     if (teclas.has("w")) livre.alvo.addScaledVector(frente, vel);
     if (teclas.has("s")) livre.alvo.addScaledVector(frente, -vel);
     if (teclas.has("d")) livre.alvo.addScaledVector(direita, -vel);
@@ -727,26 +1110,106 @@ function atualizarCamera(dt) {
     if (teclas.has("e")) livre.alvo.y += vel;
     if (teclas.has("q")) livre.alvo.y -= vel;
     const pos = livre.alvo.clone().add(new THREE.Vector3(Math.cos(livre.el) * Math.cos(livre.az), Math.sin(livre.el), Math.cos(livre.el) * Math.sin(livre.az)).multiplyScalar(livre.dist));
-    aplicar(pos, livre.alvo, dt, 12);
+    aplicarSuave(pos, livre.alvo, dt, 0.08, 0.08);
     return;
   }
   if (modoCam === "panorama") {
     anguloPanorama += dt * 0.04;
     const esfera = tamPista.length() / 2, dist = (esfera / Math.sin((camera.fov * Math.PI) / 360)) * 0.95 * zoom;
     const el = 0.42 + inclina * 0.6, az = anguloPanorama + giro;
-    aplicar(centroPista.clone().add(new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)).multiplyScalar(dist)), centroPista, dt, 1.2);
+    aplicarSuave(centroPista.clone().add(new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)).multiplyScalar(dist)), centroPista, dt, 0.9, 0.9);
     return;
   }
   if (modoCam === "lider" || modoCam === "time") {
+    const est = corrida.estado;
+    if (!est.largou || est.t - est.tLargada < 5) {
+      const m = media(corrida.bolas);
+      cameraTrilho({ s: est.largou ? alvoPelotao().s : pista.sPortao - 1, olhar: m, back: 20, alt: 11, lat: 0, peso: 0.5, focos: [m] }, dt);
+      return;
+    }
     const cl = corrida.classificacao();
-    const b = modoCam === "time" ? corrida.bolas.find((x) => x.time.id === meuTime) || cl[0] : cl.find((x) => !x.chegou) || cl[0];
-    seguir([b], 8, dt, 3.2);
+    let b;
+    if (modoCam === "time") b = corrida.bolas.find((x) => x.time.id === meuTime) || cl[0];
+    else {
+      const novo = cl.find((x) => !x.chegou) || cl[0], atual = corrida.bolas.find((x) => x.time.id === cam.lider);
+      b = atual && !atual.chegou && novo.s - atual.s < 1.5 ? atual : novo;
+      cam.lider = b.time.id;
+    }
+    cameraTrilho(alvoBola(b, true), dt);
     return;
   }
-  const ativos = ativosOrdenados(); const lista = ativos.length ? ativos : corrida.bolas.slice();
-  let grupo = lista.filter((b) => b.s >= lista[0].s - 45);
-  if (grupo.length < 4) grupo = lista.slice(0, Math.min(4, lista.length));
-  seguir(grupo, 12, dt, 2.4);
+  cameraTrilho(alvoPelotao(), dt);
+}
+
+// ---------- medição (testes): roda a corrida inteira sem desenhar e mede o que a câmera mostrou ----------
+// Quadro "oculto": a física diz que há geometria entre a câmera e o foco. "Fora": o foco saiu do quadro.
+async function medirCamera({ semente = 11, dt = 1 / 30, limite = 700, modo = "diretor", novo = true, ate = Infinity } = {}) {
+  simulando = true;
+  try {
+    if (novo) {
+      if (corrida) { try { corrida.world.free(); } catch (e) { /* ok */ } }
+      corrida = criarCorrida(RAPIER, pista, TIMES, { semente });
+      gruas.clear(); tripes.clear(); elevPre = null; cam.tripe = null; medidas.porMotivo = {};
+      diretor.tomada = null; diretor.proxTeste = 0; diretor.desde = -99;
+      cam.iniciada = false; cam.encaixar = true; relogioCam = 0; transicao = 0; giro = 0; inclina = 0; zoom = 1;
+      eventoLido = 0; ultimaOrdem = {}; liderAnterior = null; $("feed").innerHTML = ""; $("resultado").hidden = true;
+      malhaPortao.visible = false;
+    }
+    modoCam = modo;
+    const porQuadro = Math.max(1, Math.round(dt / PASSO));
+    const ndc = new THREE.Vector3(), f = new THREE.Vector3(), fAnt = new THREE.Vector3(), pAnt = new THREE.Vector3();
+    const R = { quadros: 0, ocultos: 0, fora: 0, colado: 0, cortes: 0, angs: [], vels: [], porSecao: {}, piores: [], tomadas: {}, giros: [], sobCuba: 0, dbgOc: {} };
+    let ruimDesde = null, ruimInfo = null, primeiro = true;
+    for (let q = 0; q * dt < limite; q++) {
+      if (!corrida.estado.largou && q >= 30) corrida.abrirPortao();
+      if (corrida.estado.t >= ate) break;
+      for (let k = 0; k < porQuadro; k++) corrida.passo();
+      const c0 = medidas.cortes;
+      atualizarCamera(dt);
+      camera.updateMatrixWorld();
+      if (!corrida.estado.largou) continue;
+      const cortou = medidas.cortes !== c0;
+      if (cortou) R.cortes++;
+      camera.getWorldDirection(f);
+      if (!primeiro && !cortou) {
+        const ang = (fAnt.angleTo(f) * 180) / Math.PI / dt;
+        R.angs.push(ang); R.vels.push(camera.position.distanceTo(pAnt) / dt);
+        if (ang > 90) R.giros.push({ t: +(q * dt).toFixed(1), ang: Math.round(ang), sec: secaoDe(cam.s), tom: diretor.tomada ? diretor.tomada.id : modo, pf: +cam.pf.toFixed(2), back: +cam.back.toFixed(1), ext: +cam.ext.toFixed(1), d: +camera.position.distanceTo(cam.olhar).toFixed(1) });
+      }
+      primeiro = false; fAnt.copy(f); pAnt.copy(camera.position);
+      const a = cam.ultimoAlvo, foco = a && (a.focos ? a.focos[0] : a.olhar);
+      if (!foco) continue;
+      R.quadros++;
+      const tom = modo === "diretor" && diretor.tomada ? diretor.tomada.id.replace(/-.*/, "") : modo;
+      R.tomadas[tom] = (R.tomadas[tom] || 0) + 1;
+      const sec = secaoDe(cam.s), S = (R.porSecao[sec] = R.porSecao[sec] || { q: 0, ocultos: 0, fora: 0 });
+      S.q++;
+      const fora = (a.focos || [foco]).every((x) => { ndc.copy(x).project(camera); return Math.abs(ndc.x) > 1 || Math.abs(ndc.y) > 1 || ndc.z > 1; });
+      const sobCuba = pista.funis.some((fu) => cam.s > fu.sOut - 1 && cam.s < livreDe.get(fu));
+      if (sobCuba) { R.sobCuba++; continue; }
+      const oculto = (a.focos || [foco]).every((x) => tapado(camera.position, x, 0.6));
+      if (distGeometria(camera.position) < 0.5) R.colado++;
+      if (fora) { R.fora++; S.fora++; }
+      if (oculto) { R.ocultos++; S.ocultos++; const k = (cam.dbg || "-").split(" ")[0] + (cam.extAlvo > 0 ? "+ext" : "") + (cam.avancoAlvo > 0 ? "+av" : ""); R.dbgOc[k] = (R.dbgOc[k] || 0) + 1; }
+      const t = q * dt;
+      if (fora || oculto) { if (ruimDesde == null) { ruimDesde = t; ruimInfo = { sec, tom, oculto, fora, tapa: oculto ? oQueTapa(camera.position, foco) : null, alt: +(camera.position.y - foco.y).toFixed(1), back: +cam.back.toFixed(1), ext: +cam.ext.toFixed(1), extA: +cam.extAlvo.toFixed(1), av: +cam.avancoAlvo.toFixed(1), dbg: cam.dbg, pf: +cam.pf.toFixed(2), folgaTeto: +(yMax[idxS(cam.s - cam.back)] - camera.position.y).toFixed(1), bMax: backMax ? +backMax[idxS(cam.s)].toFixed(1) : null }; } }
+      else if (ruimDesde != null) { if (t - ruimDesde > 0.3) R.piores.push({ t: +ruimDesde.toFixed(1), dur: +(t - ruimDesde).toFixed(1), ...ruimInfo }); ruimDesde = null; }
+      if (corrida.estado.encerrada) break;
+      if (q % 150 === 0) await new Promise((r) => setTimeout(r, 0));
+    }
+    const pct = (x) => +((100 * x) / Math.max(1, R.quadros)).toFixed(2);
+    const q = (arr, p) => { const s = arr.slice().sort((x, y) => x - y); return +(s[Math.min(s.length - 1, Math.floor(p * s.length))] || 0).toFixed(1); };
+    return {
+      dbgOc: R.dbgOc, cortesPor: medidas.porMotivo, quadros: R.quadros, sobCuba: R.sobCuba, ocultoPct: pct(R.ocultos), foraPct: pct(R.fora), coladoPct: pct(R.colado), cortes: R.cortes,
+      angGrausPorSeg: { p50: q(R.angs, 0.5), p95: q(R.angs, 0.95), p99: q(R.angs, 0.99), max: q(R.angs, 1) },
+      velMetrosPorSeg: { p50: q(R.vels, 0.5), p95: q(R.vels, 0.95), max: q(R.vels, 1) },
+      tomadas: R.tomadas,
+      secoesRuins: Object.entries(R.porSecao).map(([k, v]) => ({ k, q: v.q, oc: +((100 * v.ocultos) / v.q).toFixed(1), fo: +((100 * v.fora) / v.q).toFixed(1) })).filter((x) => x.oc + x.fo > 2),
+      piores: R.piores.sort((x, y) => y.dur - x.dur).slice(0, 14),
+      giros: R.giros.sort((x, y) => y.ang - x.ang).slice(0, 12), msElevacao: medidas.msElevacao,
+      t: corrida.estado.t,
+    };
+  } finally { simulando = false; rodando = true; acumulado = 0; ultimo = performance.now(); }
 }
 
 // ---------- laço principal ----------
@@ -754,6 +1217,7 @@ let ultimo = performance.now(), ultimaTabela = 0;
 const qTmp = new THREE.Quaternion();
 function quadroAnimacao(agora) {
   const dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
+  if (simulando) { requestAnimationFrame(quadroAnimacao); return; } // medição em andamento: não desenha
   if (corrida && rodando && velocidade > 0) {
     acumulado += dt * velocidade;
     let n = 0;
@@ -819,4 +1283,4 @@ function quadroAnimacao(agora) {
 })();
 
 // modo de teste no console
-window.VCCorrida = { get corrida() { return corrida; }, pista, camera: trocarCamera, velocidade: (v) => { velocidade = v; } };
+window.VCCorrida = { get corrida() { return corrida; }, pista, camera: trocarCamera, velocidade: (v) => { velocidade = v; }, medirCamera };

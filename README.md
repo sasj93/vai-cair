@@ -91,13 +91,21 @@ Se as bolinhas empilham em arco sobre o buraco, o funil se desentope sozinho:
 **Câmeras:**
 
 - **Diretor** (padrão): escolhe sozinho a melhor tomada, com legenda. As tomadas são:
-  - largada, de frente para a linha;
-  - funil cheio, vista de cima;
-  - trampolim, vista de lado;
-  - briga pela ponta;
-  - briga contra o Z4;
-  - chegada;
-  - pelotão e líder.
+  - largada, com a linha inteira no quadro;
+  - funil cheio, em grua por cima da cuba;
+  - salto, com câmera fixa de frente para a rampa;
+  - briga pela ponta e briga contra o Z4;
+  - vencedor cruzando a linha;
+  - chegada, pelotão, líder e lateral.
+- Como a câmera funciona:
+  - É um "drone" num trilho (o eixo da pista suavizado), atrás do foco e sempre acima das paredes.
+  - Posição, distância, altura e ponto olhado passam por molas criticamente amortecidas: nada dá tranco.
+  - A física confere a linha de visão (raio contra a geometria fixa) 10 vezes por segundo. Se algo tapa a bolinha, a câmera sobe; se há pista em cima, ela chega mais perto.
+  - Um perfil calculado na largada faz a câmera subir antes de bordas de salto e curvas fechadas.
+  - Onde há pista por cima (pouso de salto, saída de funil), a câmera passa por cima dela, nunca por dentro.
+  - Na Espiral, que tem só uns 10 m entre uma volta e outra, vira perseguição curta.
+  - Troca de foco longe, ou atrás da câmera, é corte com escurecimento curto, nunca voo pelo cenário.
+  - Para medir: `await VCCorrida.medirCamera({ semente: 11 })` no console roda a corrida inteira sem desenhar. Retorna quanto tempo o foco ficou tapado ou fora do quadro, o giro da câmera em °/s e os cortes.
 - **Pelotão**, **Líder**, **Meu time** (clique num clube da tabela) e **Panorama**.
 - **Livre:**
   - botão do meio (clique do scroll) ou botão direito arrasta;
