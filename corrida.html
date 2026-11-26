@@ -32,6 +32,7 @@
     <canvas id="palco"></canvas>
 
     <div class="hud-top">
+      <a class="mini-logo" href="index.html#/" aria-label="Vai Cair! — voltar ao site">VAI CAIR<b>!</b></a>
       <h1 class="race-title">Queda Livre <span>2027</span></h1>
       <p class="race-sub">O Brasileirão 2027 decidido na bolinha. 20 escudos, 1 km de pista, 4 caem.</p>
       <div class="race-clock"><span class="num" id="relogio">0:00</span><span id="trecho">Na largada</span></div>
@@ -53,6 +54,15 @@
         <button data-vel="8" aria-pressed="false">8×</button>
         <button data-vel="0" aria-pressed="false" aria-label="Pausar">Pausa</button>
       </div>
+      <label class="sel-movel"><span class="sr">Câmera</span>
+        <select id="cam-sel">
+          <option value="diretor">Diretor</option><option value="pelotao">Pelotão</option><option value="lider">Líder</option>
+          <option value="time">Meu time</option><option value="panorama">Panorama</option><option value="livre">Livre</option>
+        </select>
+      </label>
+      <label class="sel-movel sel-vel"><span class="sr">Velocidade</span>
+        <select id="vel-sel"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option><option value="0">Pausa</option></select>
+      </label>
       <label class="pick-team-sel"><span class="lbl">Meu time</span>
         <select id="meu-time"></select>
       </label>
@@ -61,6 +71,7 @@
     </div>
 
     <div class="legenda" id="legenda" aria-live="polite" hidden></div>
+    <p class="dica-toque" id="dica-toque" hidden>1 dedo gira · pinça aproxima · 2 dedos arrastam a câmera · toque duplo volta ao Diretor</p>
     <div class="countdown" id="contagem" aria-live="assertive" hidden></div>
     <div class="loading-3d" id="carregando" role="status">
       <div class="lamp-row" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -73,7 +84,7 @@
       <h2 id="t-board">Classificação ao vivo</h2>
       <p id="board-sub">Ordem na pista, atualizada em tempo real</p>
     </div>
-    <ol class="rank" id="rank"></ol>
+    <div class="rank-rolagem"><ol class="rank" id="rank"></ol></div>
     <div class="race-feed" id="feed" aria-live="polite"></div>
   </aside>
 </div>

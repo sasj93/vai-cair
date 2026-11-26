@@ -18,8 +18,10 @@ const fem = (t) => /Chapecoense|Chape/.test(t.nome);
 
 // ---------- cena ----------
 const canvas = $("palco"), stage = canvas.parentElement;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// celular/tablet: menos pixels, sombra mais leve e bolinhas com menos polígonos — roda liso sem perder o visual
+const TOQUE = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 600;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !TOQUE || devicePixelRatio < 2, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, TOQUE ? 1.5 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -33,7 +35,7 @@ const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 6000);
 scene.add(new THREE.HemisphereLight(0xe6efe8, 0x0e3b2c, 1.15));
 const sol = new THREE.DirectionalLight(0xfff4e0, 2.6);
 sol.castShadow = true;
-sol.shadow.mapSize.set(2048, 2048);
+sol.shadow.mapSize.set(TOQUE ? 1024 : 2048, TOQUE ? 1024 : 2048);
 Object.assign(sol.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 260 });
 sol.shadow.bias = -0.0004;
 sol.shadow.normalBias = 0.03;
@@ -291,7 +293,7 @@ function montarMoveis() {
 }
 
 // ---------- bolinhas ----------
-const geoBola = new THREE.SphereGeometry(RAIO_BOLA, 48, 32);
+const geoBola = new THREE.SphereGeometry(RAIO_BOLA, TOQUE ? 32 : 48, TOQUE ? 22 : 32);
 const malhasBolas = {}, etiquetas = {};
 async function montarBolas() {
   await Promise.all(TIMES.map(async (t) => {
@@ -332,24 +334,26 @@ function contagem() {
 }
 
 // ---------- classificação ao vivo ----------
-const ALT = 32; // altura de cada linha (px)
+const altLinha = () => parseFloat(getComputedStyle(rankEl).getPropertyValue("--alt")) || 32; // altura de cada linha (px), definida no CSS
 const rankEl = $("rank"), linhas = {};
 let ultimaOrdem = {}, liderAnterior = null, liderDesde = 0;
 function montarTabela() {
   rankEl.innerHTML = "";
-  rankEl.style.height = TIMES.length * ALT + "px";
+  rankEl.style.height = TIMES.length * altLinha() + "px";
   TIMES.forEach((t) => {
     const li = document.createElement("li");
-    li.innerHTML = `<span class="p num">–</span><img class="crest" src="img/escudos/${t.id}.png" alt=""><span class="n">${t.nome}</span><span class="gap"></span>`;
+    li.innerHTML = `<span class="p num">–</span><img class="crest" src="img/escudos/${t.id}.png" alt=""><span class="n"><span class="nome">${t.nome}</span><span class="sig">${t.sigla}</span></span><span class="gap"></span>`;
     li.title = "Seguir " + t.nome;
     li.addEventListener("click", () => { escolherTime(t.id); trocarCamera("time"); });
     rankEl.appendChild(li); linhas[t.id] = li;
   });
-  const z = document.createElement("div"); z.className = "z4-line"; z.style.transform = `translateY(${(TIMES.length - 4) * ALT - 4}px)`;
+  const z = document.createElement("div"); z.className = "z4-line"; z.id = "z4-line";
   rankEl.appendChild(z);
 }
 function atualizarTabela() {
-  const cl = corrida.classificacao(), lider = cl[0];
+  const cl = corrida.classificacao(), lider = cl[0], ALT = altLinha();
+  rankEl.style.height = TIMES.length * ALT + "px";
+  const zl = $("z4-line"); if (zl) zl.style.transform = `translateY(${(TIMES.length - 4) * ALT - 3}px)`;
   cl.forEach((b, k) => {
     const li = linhas[b.time.id];
     li.style.transform = `translateY(${k * ALT}px)`;
@@ -433,11 +437,17 @@ function trocarCamera(m) {
   if (m === "time" && !meuTime) { sel.focus(); return; }
   if (m !== modoCam) transicao = 0.9;
   modoCam = m;
+  const cs = $("cam-sel"); if (cs && cs.value !== m) cs.value = m;
   document.querySelectorAll("[data-cam]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cam === m)));
 }
 document.querySelectorAll("[data-cam]").forEach((b) => b.addEventListener("click", () => trocarCamera(b.dataset.cam)));
+$("cam-sel").addEventListener("change", (e) => trocarCamera(e.target.value));
+$("vel-sel").addEventListener("change", (e) => {
+  velocidade = Number(e.target.value);
+  document.querySelectorAll("[data-vel]").forEach((x) => x.setAttribute("aria-pressed", String(Number(x.dataset.vel) === velocidade)));
+});
 document.querySelectorAll("[data-vel]").forEach((b) => b.addEventListener("click", () => {
-  velocidade = Number(b.dataset.vel);
+  velocidade = Number(b.dataset.vel); $("vel-sel").value = String(velocidade);
   document.querySelectorAll("[data-vel]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
 }));
 
@@ -456,13 +466,59 @@ function entrarLivre() {
 canvas.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); });
 canvas.addEventListener("auxclick", (e) => e.preventDefault());
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+// toque: 1 dedo gira (ou orbita, na livre) · pinça aproxima · 2 dedos arrastando movem a câmera livre · toque duplo: Diretor
+const toques = new Map();
+let gesto = null, ultimoToque = 0, panAcum = 0;
+const medirGesto = () => {
+  const [a, b] = [...toques.values()];
+  return { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+};
 canvas.addEventListener("pointerdown", (e) => {
+  if (e.pointerType !== "touch") return;
+  toques.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  canvas.setPointerCapture(e.pointerId);
+  if (toques.size === 1) {
+    const agora = performance.now();
+    if (agora - ultimoToque < 300) { giro = 0; inclina = 0; zoom = 1; trocarCamera("diretor"); }
+    ultimoToque = agora;
+    arrastando = { tipo: modoCam === "livre" ? "orbitar" : "girar", x: e.clientX, y: e.clientY };
+  } else if (toques.size === 2) { arrastando = null; gesto = medirGesto(); panAcum = 0; }
+}, true);
+canvas.addEventListener("pointermove", (e) => {
+  if (e.pointerType !== "touch" || !toques.has(e.pointerId)) return;
+  toques.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (toques.size !== 2 || !gesto) return;
+  e.stopImmediatePropagation();
+  const g = medirGesto(), razao = g.dist / gesto.dist, dx = g.mx - gesto.mx, dy = g.my - gesto.my;
+  if (modoCam === "livre") livre.dist = Math.max(2, Math.min(900, livre.dist / razao));
+  else zoom = Math.max(0.35, Math.min(3, zoom / razao));
+  panAcum += Math.hypot(dx, dy);
+  if (panAcum > 18 && modoCam !== "livre") entrarLivre();
+  if (modoCam === "livre") {
+    const dir = new THREE.Vector3(), cima = new THREE.Vector3();
+    camera.matrixWorld.extractBasis(dir, cima, new THREE.Vector3());
+    livre.alvo.addScaledVector(dir, -dx * livre.dist * 0.0022).addScaledVector(cima, dy * livre.dist * 0.0022);
+  }
+  gesto = g;
+}, true);
+const fimToque = (e) => {
+  if (e.pointerType !== "touch") return;
+  toques.delete(e.pointerId);
+  if (toques.size < 2) gesto = null;
+  if (toques.size === 1) { const [p] = [...toques.values()]; arrastando = { tipo: modoCam === "livre" ? "orbitar" : "girar", x: p.x, y: p.y }; }
+  if (toques.size === 0) arrastando = null;
+};
+canvas.addEventListener("pointerup", fimToque, true);
+canvas.addEventListener("pointercancel", fimToque, true);
+
+canvas.addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "touch") return;
   if (e.button === 1 || e.button === 2) { e.preventDefault(); if (modoCam !== "livre") entrarLivre(); arrastando = { tipo: "mover", x: e.clientX, y: e.clientY }; }
   else arrastando = { tipo: modoCam === "livre" ? "orbitar" : "girar", x: e.clientX, y: e.clientY };
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener("pointermove", (e) => {
-  if (!arrastando) return;
+  if (!arrastando || (e.pointerType === "touch" && toques.size > 1)) return;
   const dx = e.clientX - arrastando.x, dy = e.clientY - arrastando.y;
   arrastando.x = e.clientX; arrastando.y = e.clientY;
   if (arrastando.tipo === "mover") {
@@ -736,6 +792,7 @@ function quadroAnimacao(agora) {
     await montarBolas();
     window.__corridaOk = true;
     $("carregando").hidden = true;
+    if (TOQUE) { const d = $("dica-toque"); d.hidden = false; setTimeout(() => { d.hidden = true; }, 6500); }
     novaCorrida();
     requestAnimationFrame(quadroAnimacao);
   } catch (e) {
