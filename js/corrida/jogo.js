@@ -598,7 +598,7 @@ function cameraDiretor(dt) {
     if (!atual || !aindaVale) troca = idade > 1.2 || !atual;
     else if (melhor && !mesmaTomada(melhor, atual) && melhor.nota >= 95 && atual.tipo !== "chegada" && idade > 1.5) troca = true;
     else if (melhor && !mesmaTomada(melhor, atual) && melhor.nota > aindaVale.nota && idade > 6) troca = true;
-    else if (idade > 13) { troca = true; diretor.alterna = !diretor.alterna; }
+    else if (idade > 13 && atual.tipo !== "largada" && atual.tipo !== "chegada") { troca = true; diretor.alterna = !diretor.alterna; }
     if (troca && melhor) {
       const escolha = idade > 13 && cands.length > 1 && mesmaTomada(melhor, atual) ? cands[1] : melhor;
       const fixa = escolha.tipo === "funil" || escolha.tipo === "salto" || escolha.tipo === "chegada";

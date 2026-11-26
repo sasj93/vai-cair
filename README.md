@@ -4,6 +4,8 @@ Quem cai no Brasileirão? Tabela ao vivo, chance de rebaixamento recalculada a c
 
 Site estático: HTML, CSS e JavaScript puros, sem build e sem dependências.
 
+**No ar:** https://sasj93.github.io/vai-cair/ · o jogo: https://sasj93.github.io/vai-cair/corrida.html
+
 ## Como abrir
 
 Qualquer servidor estático serve. Por exemplo, na pasta do projeto:
@@ -16,7 +18,7 @@ e abra http://127.0.0.1:8737/. Também funciona abrindo o `index.html` direto (d
 
 ## Como publicar
 
-Envie a pasta inteira para qualquer hospedagem de arquivos estáticos (Hostinger, GitHub Pages, Netlify, Vercel…). Não há servidor próprio: o navegador de cada visitante consulta a API pública da ESPN.
+Está publicado no GitHub Pages (repositório `sasj93/vai-cair`): cada `git push` na branch `main` atualiza o site em cerca de 1 minuto. Também funciona em qualquer outra hospedagem de arquivos estáticos (Hostinger, Netlify, Vercel…). Não há servidor próprio: o navegador de cada visitante consulta a API pública da ESPN.
 
 ## Dados
 
