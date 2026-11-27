@@ -158,6 +158,7 @@ Se as bolinhas empilham em arco sobre o buraco, o funil se desentope sozinho:
 - A bola entra com força por um canhão no meio de uma das laterais e vai batendo nas paredes até achar um gol. Ela nunca para: abaixo de uma velocidade mínima ganha embalo.
 - As paredes vão ficando onduladas: três ondas por parede, que andam e são sorteadas a cada partida. Cada batida manda a bola para um lugar diferente. Perto dos gols e dos cantos a parede fica reta, então o buraco continua limpo.
 - Os cantos são cortados (a bola nunca fica presa no canto) e as traves são redondas: dá bola na trave.
+- O escudo de cada time fica pintado na grama da pequena área do seu gol (o seu embaixo, o do adversário em cima).
 - Nas laterais, as arquibancadas com as duas torcidas nas cores dos times. Quando sai gol, a torcida de quem marcou pula.
 
 **Sempre tem vencedor:** cada jogo tem 30 s de bola rolando (o relógio para na comemoração do gol). Se ainda está 0 a 0 depois dos 12 s, os gols vão abrindo devagar. Empatou aos 30 s: gol de ouro, com os gols mais largos, até alguém marcar.

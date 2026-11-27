@@ -47,7 +47,7 @@ function redimensionar() {
   camera.aspect = w / Math.max(1, h);
   // enquadra o campo inteiro (com gols e canhões), visto de cima com uma leve inclinação: o seu gol fica mais perto
   const meiaV = (camera.fov * Math.PI) / 360, meiaH = Math.atan(Math.tan(meiaV) * camera.aspect);
-  const altura = Math.max((Y + 2.9) / Math.tan(meiaV), (X + 1.6) / Math.tan(meiaH)) * 1.02;
+  const altura = Math.max((Y + 2.3) / Math.tan(meiaV), (X + 1.6) / Math.tan(meiaH)) * 1.02;
   const incl = 0.16;
   camera.position.set(0, altura * Math.cos(incl), altura * Math.sin(incl));
   camera.lookAt(0, 0, 0.6);
@@ -69,9 +69,10 @@ function texturaGrama() {
   g.fillStyle = "rgba(244,244,238,.9)"; g.beginPath(); g.arc(W / 2, H / 2, 0.22 * k, 0, Math.PI * 2); g.fill();
   for (const sy of [1, -1]) {
     const y0 = sy > 0 ? 0 : H, d = sy;
-    g.strokeRect(W / 2 - 4.5 * k, sy > 0 ? y0 : y0 - 3.4 * k, 9 * k, 3.4 * k);
-    g.strokeRect(W / 2 - 2.4 * k, sy > 0 ? y0 : y0 - 1.4 * k, 4.8 * k, 1.4 * k);
-    g.beginPath(); g.arc(W / 2, y0 + d * 3.4 * k, 1.6 * k, sy > 0 ? 0 : Math.PI, sy > 0 ? Math.PI : Math.PI * 2); g.stroke();
+    // grande área 10 × 4,6 e pequena área 6 × 2,6 (larga o bastante para o escudo pintado dentro)
+    g.strokeRect(W / 2 - 5 * k, sy > 0 ? y0 : y0 - 4.6 * k, 10 * k, 4.6 * k);
+    g.strokeRect(W / 2 - 3 * k, sy > 0 ? y0 : y0 - 2.6 * k, 6 * k, 2.6 * k);
+    g.beginPath(); g.arc(W / 2, y0 + d * 4.6 * k, 1.6 * k, sy > 0 ? 0 : Math.PI, sy > 0 ? Math.PI : Math.PI * 2); g.stroke();
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
@@ -151,9 +152,9 @@ function montarGol(sinal) {
   const teto = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.8), redeMat); teto.rotation.x = -Math.PI / 2; teto.position.set(0, 1.3, -sinal * 0.9);
   const moldura = new THREE.Mesh(new THREE.BoxGeometry(1, 0.16, 0.16), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x000000 })); moldura.position.set(0, 1.42, 0);
   g.add(fundo, costas, ...lados, teto, moldura);
-  // escudo do time no chão, atrás do gol
-  const placa = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
-  placa.rotation.x = -Math.PI / 2; placa.position.set(0, 0.02, -sinal * 3.6); placa.visible = false;
+  // escudo do dono do gol pintado na grama da pequena área (recebe a sombra da bola)
+  const placa = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.1), new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.92, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }));
+  placa.rotation.x = -Math.PI / 2; placa.position.set(0, 0.015, sinal * 1.3); placa.receiveShadow = true; placa.visible = false;
   g.add(placa);
   g.position.set(0, 0, -sinal * Y);
   scene.add(g);
