@@ -76,6 +76,19 @@ export function criarCorrida(RAPIER, pista, times, opts = {}) {
     world.createCollider(RAPIER.ColliderDesc.cylinder(e.meiaAltura, e.raio).setRestitution(0.5).setFriction(0.2), body);
     return { e, body };
   });
+  const flipers = pista.flipers.map((p) => {
+    const body = cinematico(p.pivo, p.q);
+    world.createCollider(RAPIER.ColliderDesc.cuboid(...p.meio).setTranslation(p.meio[0], 0, 0).setRestitution(0.5).setFriction(0.2), body);
+    return { p, body };
+  });
+  // ângulo do flíper: repouso (para dentro e para trás) → bate (para dentro e para a frente) em 0,28 s, segura 0,3 s, volta em 0,5 s
+  function anguloFliper(p, t) {
+    const suave = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+    const u = (((t + p.fase) % p.periodo) + p.periodo) % p.periodo;
+    const k = u < 0.28 ? suave(u / 0.28) : u < 0.58 ? 1 : u < 1.08 ? 1 - suave((u - 0.58) / 0.5) : 0;
+    const repouso = p.lado < 0 ? -0.52 : Math.PI + 0.52, bate = p.lado < 0 ? 0.6 : Math.PI - 0.6;
+    return repouso + (bate - repouso) * k;
+  }
   const moinhos = pista.moinhos.map((m) => {
     const body = cinematico(m.pos, m.q);
     world.createCollider(RAPIER.ColliderDesc.cuboid(m.braco, 0.3, 0.12).setRestitution(0.45).setFriction(0.2), body);
@@ -145,7 +158,7 @@ export function criarCorrida(RAPIER, pista, times, opts = {}) {
 
   function atualizarCinematicos(t) {
     for (const c of centrifugas) {
-      const dentro = bolas.filter((b) => !b.chegou && b.s >= c.f.sIn - 0.5 && b.s < c.f.sOut && !b.saiuDe).length;
+      const dentro = bolas.filter((b) => !b.chegou && b.s >= c.f.sIn - 0.5 && b.s < c.f.sOut && b.saiuDe !== c.f).length;
       if (c.t0 == null && dentro && estado.largou) c.t0 = t;
       else if (c.t0 != null && !dentro && t - c.t0 > c.f.centrifuga.tPrimeira) c.t0 = null;
       c.dentro = dentro;
@@ -160,10 +173,35 @@ export function criarCorrida(RAPIER, pista, times, opts = {}) {
     for (const { h, body } of helices) body.setNextKinematicRotation(quatMul(h.q, quatEixoY(h.fase + h.vel * t)));
     for (const { m, body } of moinhos) body.setNextKinematicRotation(quatMul(m.q, quatEixoY(m.fase + m.vel * t)));
     for (const { m, body } of martelos) body.setNextKinematicRotation(quatMul(m.q, quatEixoZ(m.amp * Math.sin((2 * Math.PI * t) / m.periodo + m.fase))));
-    for (const { e, body } of estacas) {
-      // sobe do chão, fica um pouco de pé e volta a se esconder
-      const k = Math.max(0, Math.sin((2 * Math.PI * t) / e.periodo + e.fase));
-      const alt = -e.meiaAltura - 0.05 + Math.min(1, k * 1.6) * (2 * e.meiaAltura - 0.1);
+    for (const { p, body } of flipers) body.setNextKinematicRotation(quatMul(p.q, quatEixoY(anguloFliper(p, t))));
+    for (const est of estacas) {
+      const { e, body } = est;
+      let k;
+      if (e.onda) {
+        // muralha: desce só perto do vão, que corre de um lado para o outro. A estaca "sente" a bolinha: com
+        // bolinha em cima ou encostada ela não sobe (quem o vão alcançou sempre consegue passar) e, quando
+        // sobe, sobe devagar (ninguém é catapultado)
+        const o = e.onda, vao = o.A * Math.sin((2 * Math.PI * t) / o.T + o.fase);
+        const alvo = Math.max(0, Math.min(1, (Math.abs(o.lx - vao) - o.folga) / o.rampa));
+        const ant = est.k ?? alvo;
+        k = alvo;
+        if (alvo > ant) {
+          const bp = body.translation(), lim = e.raio + RAIO_BOLA + 0.08;
+          const ocupada = bolas.some((b) => {
+            if (b.chegou) return false;
+            const p = b.body.translation(), dx = p.x - bp.x, dy = p.y - bp.y, dz = p.z - bp.z;
+            const ao = dx * e.N[0] + dy * e.N[1] + dz * e.N[2]; // altura ao longo da normal da pista
+            const hx = dx - e.N[0] * ao, hy = dy - e.N[1] * ao, hz = dz - e.N[2] * ao;
+            return Math.hypot(hx, hy, hz) < lim && ao > -e.meiaAltura - 0.2 && ao < e.meiaAltura + 1.2;
+          });
+          k = ocupada ? ant : Math.min(alvo, ant + 3 * PASSO);
+        }
+        est.k = k;
+      } else {
+        // sobe do chão, fica um pouco de pé e volta a se esconder
+        k = Math.min(1, Math.max(0, Math.sin((2 * Math.PI * t) / e.periodo + e.fase)) * 1.6);
+      }
+      const alt = -e.meiaAltura - 0.05 + k * (2 * e.meiaAltura - 0.1);
       body.setNextKinematicTranslation({ x: e.base[0] + e.N[0] * alt, y: e.base[1] + e.N[1] * alt, z: e.base[2] + e.N[2] * alt });
     }
     for (const { p, body } of pistoes) {
@@ -308,5 +346,5 @@ export function criarCorrida(RAPIER, pista, times, opts = {}) {
     });
   }
 
-  return { world, bolas, estado, passo, abrirPortao, classificacao, helices, pistoes, martelos, estacas, moinhos, cortinas, centrifugas, PASSO, get portaoAberto() { return !portao; } };
+  return { world, bolas, estado, passo, abrirPortao, classificacao, helices, pistoes, martelos, estacas, moinhos, cortinas, centrifugas, flipers, PASSO, get portaoAberto() { return !portao; } };
 }

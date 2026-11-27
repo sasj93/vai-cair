@@ -70,9 +70,10 @@ O detalhe está na página **Como calculamos** do próprio site.
 16. Pistões
 17. Curvas
 18. Rebatedores
-19. **Funil Buraco Negro**
-20. **Salto final**
-21. Reta final com bate-estacas
+19. **Encruzilhada:** uma ilha alta divide a pista em dois caminhos — catracas giratórias à esquerda, bate-estacas à direita — que se reencontram e caem no Buraco Negro
+20. **Buraco Negro** (segunda centrífuga, escura: reagrupa quem disparou)
+21. **Salto final**
+22. **Reta final:** dois pares de flíperes (lançam para a frente quem estiver ao lado) e duas muralhas (fileira de estacas com um vão que corre de um lado para o outro; a estaca não sobe com bolinha encostada, então quem o vão alcança sempre passa)
 
 **Funis:** a calha chega tangente à borda, e a bolinha gira em espiral num perfil de poço gravitacional que termina num cone de 39°. O buraco do fundo é menor que duas bolinhas, então só passa uma por vez.
 
@@ -87,6 +88,18 @@ Se as bolinhas empilham em arco sobre o buraco, o funil se desentope sozinho:
 - A primeira a chegar gira sozinha por 22 s. Nesse tempo o pelotão alcança e entra.
 - Então a Centrífuga freia e fica 5 s quase parada. O lote inteiro escorrega para o ralo do centro, e quem passa primeiro é decidido pela física, não pela ordem de chegada. Enquanto houver bolinha dentro, o ciclo se repete a cada ~15 s.
 - Medido em 9 corridas: a distância de tempo entre o 1º e o 5º, que era de 7 a 25 s na entrada, cai para 1 a 7 s na saída. Quem entrou em 1º saiu em 1º em menos da metade das vezes.
+- O Buraco Negro é a mesma máquina, no fim da prova: a primeira gira 18 s sozinha e as paradas duram 6 s.
+
+**Emoção, medida:** `node tools/medir-emocao.mjs [corridas] [processos] [semente]` roda corridas completas em paralelo (64 em ~5 min). Mede quem ficou mais tempo na frente e se venceu, quem liderava aos 25/50/75%, trocas de liderança, distância entre 1º e 2º e onde as bolinhas travam. Nas mesmas 64 sementes, antes e depois do final novo (Encruzilhada, Buraco Negro centrífuga, flíperes e muralhas):
+
+| | antes | depois |
+|---|---|---|
+| quem ficou mais tempo na frente venceu | 36% | 19% |
+| ...e terminou no pódio | 67% | 36% |
+| líder aos 75% do percurso venceu | 47% | 28% |
+| trocas de liderança por corrida | 10,9 | 14,5 |
+| bolinhas diferentes na liderança | 6,5 | 7,4 |
+| tempo do vencedor na liderança | 29% | 17% |
 
 **Física:** [Rapier](https://rapier.rs) (WebAssembly), em passo fixo de 1/120 s.
 
@@ -133,6 +146,7 @@ Se as bolinhas empilham em arco sobre o buraco, o funil se desentope sozinho:
 
 - `node tools/testar-corrida.mjs [semente]`: corrida inteira, com tempos, empurrões e resgates.
 - `node tools/perfil-corrida.mjs [semente]`: tempo e travamentos por trecho.
+- `node tools/medir-emocao.mjs [corridas] [processos] [semente]`: muitas corridas em paralelo; liderança, viradas e travamentos.
 
 ## Testar o ao vivo sem jogo rolando
 
@@ -160,7 +174,7 @@ js/corrida/           pista.js (geometria), fisica.js (Rapier), jogo.js (three.j
 vendor/               three.js r187 (MIT) e Rapier 0.21 (Apache-2.0), servidos localmente
 fonts/                Big Shoulders Display, Barlow, Barlow Condensed (OFL, hospedadas aqui)
 img/escudos/          escudos dos clubes (origem em img/escudos/FONTE.md)
-tools/                atualizar-dados.mjs, testar-motor.mjs, testar-corrida.mjs, perfil-corrida.mjs
+tools/                atualizar-dados.mjs, testar-motor.mjs, testar-corrida.mjs, perfil-corrida.mjs, medir-emocao.mjs
 ```
 
 `node tools/testar-motor.mjs` roda o motor com os dados reais no terminal (chances, cenários e tempos).

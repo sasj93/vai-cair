@@ -1,8 +1,8 @@
 /* Queda Livre 2027 — renderização (three.js), câmera, classificação ao vivo e narração. */
 import * as THREE from "../../vendor/three/three.module.js";
 import RAPIER from "../../vendor/rapier/rapier.mjs";
-import { construirPista, RAIO_BOLA } from "./pista.js?v=20261127a";
-import { criarCorrida, PASSO } from "./fisica.js?v=20261127a";
+import { construirPista, RAIO_BOLA } from "./pista.js?v=20261127b";
+import { criarCorrida, PASSO } from "./fisica.js?v=20261127b";
 
 const $ = (id) => document.getElementById(id);
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -235,7 +235,7 @@ function montarPista() {
 
 // obstáculos móveis (malhas sincronizadas com os corpos cinemáticos)
 const matMovel = new THREE.MeshStandardMaterial({ color: COR.lamp, roughness: 0.35, metalness: 0.15 });
-let malhasHelices = [], malhasPistoes = [], malhasMartelos = [], malhasEstacas = [], malhasMoinhos = [], malhasCortinas = [], malhasRotores = [], malhaPortao = null, portaoDescendo = 0;
+let malhasHelices = [], malhasPistoes = [], malhasMartelos = [], malhasEstacas = [], malhasMoinhos = [], malhasCortinas = [], malhasRotores = [], malhasFlipers = [], malhaPortao = null, portaoDescendo = 0;
 function montarMoveis() {
   malhasRotores = pista.funis.filter((f) => f.rotor).map((f) => {
     const R = f.rotor, g = new THREE.Group();
@@ -282,6 +282,14 @@ function montarMoveis() {
       col.position.copy(V(m.pivo)).addScaledVector(R, sx * (m.largura / 2 + 0.65)).addScaledVector(N, -2.3); col.quaternion.copy(q); col.castShadow = true; scene.add(col);
     }
     return g;
+  });
+  // flíperes: bastão âmbar com eixo escuro, girando em torno do pino na ponta
+  malhasFlipers = pista.flipers.map((p) => {
+    const g = new THREE.Group();
+    const bastao = new THREE.Mesh(new THREE.BoxGeometry(p.meio[0] * 2, p.meio[1] * 2, p.meio[2] * 2), matMovel);
+    bastao.position.x = p.meio[0]; bastao.castShadow = true;
+    const eixo = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, p.meio[1] * 2 + 0.3, 16), matEscuro);
+    g.add(bastao, eixo); g.position.copy(V(p.pivo)); scene.add(g); return g;
   });
   malhasEstacas = pista.estacas.map((e) => {
     const c = new THREE.Mesh(new THREE.CylinderGeometry(e.raio, e.raio, e.meiaAltura * 2, 20), matMovel);
@@ -937,7 +945,14 @@ function cameraTrilho(alvoC, dt) {
   let y = P.y + a0 + (6.5 - a0) * wE + (cam.back > 0 ? elevacao(sc, cam.back) : 0) + cam.ext;
   y = Math.max(yMin[i], Math.min(y, yMax[i]));
   cam.alt = cam.encaixar ? y - P.y : amortecer(cam.alt, y - P.y, cam.va, 0.6, dt);
-  cam.lat = cam.encaixar ? alvoC.lat || 0 : amortecer(cam.lat, alvoC.lat || 0, cam.vl, 0.9, dt);
+  // na Encruzilhada a câmera vai para cima do caminho em que o foco está (não fica em cima da ilha)
+  let latAlvo = alvoC.lat || 0;
+  const ilha = pista.ilhas.find((x) => cam.s > x.s0 - 8 && cam.s < x.s1 + 4);
+  if (ilha && alvoC.focos && alvoC.focos[0] && !latAlvo) {
+    const f0 = alvoC.focos[0], pr = pista.progresso([f0.x, f0.y, f0.z]);
+    if (pr && Math.abs(pr.lateral) > 0.6) latAlvo = Math.sign(pr.lateral) * ilha.faixa * (cam.back < 0 ? 1 : 0.85);
+  }
+  cam.lat = cam.encaixar ? latAlvo : amortecer(cam.lat, latAlvo, cam.vl, 0.9, dt);
   const dirx = P2.x - P.x, dirz = P2.z - P.z, l = Math.hypot(dirx, dirz) || 1;
   const pos = tC.copy(P).addScaledVector(cimaMundo, cam.alt);
   pos.x += (-dirz / l) * cam.lat; pos.z += (dirx / l) * cam.lat;
@@ -1293,6 +1308,7 @@ function quadroAnimacao(agora) {
     corrida.pistoes.forEach(({ body }, k) => { const t = body.translation(), r = body.rotation(); malhasPistoes[k].position.set(t.x, t.y, t.z); malhasPistoes[k].quaternion.set(r.x, r.y, r.z, r.w); });
     const sinc = (lista, malhas) => lista.forEach(({ body }, k) => { const t = body.translation(), r = body.rotation(); malhas[k].position.set(t.x, t.y, t.z); malhas[k].quaternion.set(r.x, r.y, r.z, r.w); });
     sinc(corrida.martelos, malhasMartelos); sinc(corrida.estacas, malhasEstacas); sinc(corrida.moinhos, malhasMoinhos); sinc(corrida.cortinas, malhasCortinas);
+    sinc(corrida.flipers || [], malhasFlipers);
     (corrida.centrifugas || []).forEach((c, k) => { const r = c.body.rotation(); if (malhasRotores[k]) malhasRotores[k].quaternion.set(r.x, r.y, r.z, r.w); });
     if (portaoDescendo > 0 && malhaPortao.visible) {
       portaoDescendo += dt;

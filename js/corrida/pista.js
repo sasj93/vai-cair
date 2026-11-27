@@ -104,12 +104,20 @@ function trechos() {
     { nome: "Bifurcação", L: 66, slope: 0.1, k: () => 0, w: () => 10, divisoria: [0.12, 0.9] },
     { nome: "Pistões", L: 76, slope: 0.1, k: () => 0, w: de(10, 7.5, 6), pistoes: [0.25, 0.5, 0.75] },
     { nome: "Curvas", L: 96, slope: 0.1, k: curvaS(0.085, 2), w: () => 7.5, bumps: [0.25, 0.5, 0.75], chicanes: { ini: 12, passo: 12, pinos: true } },
-    { nome: "Rebatedores", L: 82, slope: 0.11, k: () => 0, w: (u) => (u < 0.86 ? lerp(7.5, 12, suave(u * 7)) : lerp(12, 5.6, suave((u - 0.86) / 0.14))), rebatedores: true },
-    { nome: "Buraco Negro", funil: { Rr: 6.5, rh: 0.74, D: 4.4, lado: 1 } },
+    { nome: "Rebatedores", L: 82, slope: 0.11, k: () => 0, w: (u) => lerp(7.5, 12, suave(u * 7)), rebatedores: true },
+    // Encruzilhada: uma ilha alta divide a pista em dois caminhos (catracas à esquerda, bate-estacas à direita);
+    // eles se reencontram, a calha afunila e cai no Buraco Negro
+    { nome: "Encruzilhada", L: 86, slope: 0.1, k: () => 0, w: (u) => (u < 0.08 ? lerp(12, 14, suave(u / 0.08)) : u < 0.86 ? 14 : lerp(14, 5.6, suave((u - 0.86) / 0.14))),
+      ilha: { de: 0.1, ate: 0.78, largura: 3 } },
+    // Buraco Negro: segunda centrífuga, escura, depois da Encruzilhada — reagrupa quem disparou na reta final
+    { nome: "Buraco Negro", funil: { Rr: 7, rh: 0.74, D: 2, lado: 1,
+      centrifuga: { rHub: 1.7, inclin: 0.21, pas: 5, altPa: 0.8, parede: 2.0, wRapido: 1.1, wLento: 0.1, tPrimeira: 18, tRapido: 4, tFreia: 1.0, tLento: 6.0, tAcelera: 1.2, tema: "escuro" } } },
     { nome: "Salto final", L: 46, slope: 0.12, k: () => 0, w: de(6.5, 7, 6), rampa: 8 },
     { nome: "Voo", salto: { queda: 6.5 } },
     { nome: "Pouso final", L: 30, slope: 0.07, k: () => 0, w: (u) => lerp(14, 8, suave((u - 0.35) / 0.65)), parede: 3.4 },
-    { nome: "Reta final", L: 92, slope: 0.075, k: () => 0, w: () => 8, estacas: [0.3, 0.42, 0.54, 0.66], chegada: 0.86 },
+    // reta final: rápida, mas com lances que mudam tudo — flíperes (lançam para a frente quem está ao lado) e
+    // muralhas (fileira de estacas com um vão que corre de um lado para o outro)
+    { nome: "Reta final", L: 96, slope: 0.08, k: () => 0, w: () => 9, flipers: [0.13, 0.47], muralhas: [0.3, 0.64], chegada: 0.86 },
     { nome: "Chegada", L: 38, slope: 0.0, k: () => 0, w: de(8, 15, 2.5), fim: true },
   ];
 }
@@ -126,7 +134,8 @@ function montarRotor(f) {
   const CF = f.centrifuga, tg = Math.tan(CF.inclin), r0 = CF.rHub + 0.03, r1 = f.Rr - 0.1, nR = 14, nA = 120;
   const yL = (r) => -tg * (f.Rr - r);
   const des = novaMalha(), col = novaMalha(), cima = [0, 1, 0], baixo = [0, -1, 0];
-  const claro = [0.93, 0.925, 0.88], verde = [0.62, 0.78, 0.68];
+  const escuro = CF.tema === "escuro";
+  const claro = escuro ? [0.13, 0.15, 0.14] : [0.93, 0.925, 0.88], verde = escuro ? [0.05, 0.12, 0.09] : [0.62, 0.78, 0.68];
   const setor = (ang) => Math.floor((((ang % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / ((2 * Math.PI) / CF.pas) + 0.5) % 2;
   const gT = [], gC = [], gB = [];
   for (let j = 0; j <= nR; j++) {
@@ -135,7 +144,7 @@ function montarRotor(f) {
       const ang = (a / nA) * Math.PI * 2, x = Math.cos(ang) * r, z = Math.sin(ang) * r;
       // anéis concêntricos finos no desenho: dá para ver o disco girando mesmo de longe
       const faixaAnel = j % 4 === 3;
-      rowT.push(vert(des, [x, yL(r), z], faixaAnel ? CORES.funil2 : setor(ang) ? verde : claro));
+      rowT.push(vert(des, [x, yL(r), z], faixaAnel ? (escuro ? [0.98, 0.7, 0.0] : CORES.funil2) : setor(ang) ? verde : claro));
       rowC.push(vert(col, [x, yL(r), z]));
       rowB.push(vert(des, [x, yL(r) - 0.28, z], CORES.casca));
     }
@@ -392,7 +401,7 @@ export function construirPista(opts = {}) {
     const len = Math.hypot(Bp[0] - A[0], Bp[1] - A[1], Bp[2] - A[2]);
     return { pos: meio, q: quatDaBase(X, Y, Z), meio: [len / 2 + 0.1, altura, espessura] };
   }
-  const pinos = [], dentes = [], helices = [], pistoes = [], rebatedores = [], defletores = [], martelos = [], estacas = [], paredes = [], cortinas = [], moinhos = [], divisorias = [];
+  const pinos = [], dentes = [], helices = [], pistoes = [], rebatedores = [], defletores = [], martelos = [], estacas = [], paredes = [], cortinas = [], moinhos = [], divisorias = [], flipers = [], ilhas = [];
   let semente = 7;
   const rnd = () => { semente = (semente * 16807) % 2147483647; return (semente - 1) / 2147483646; };
   for (const sec of secoes) {
@@ -475,6 +484,39 @@ export function construirPista(opts = {}) {
       [0.25, 0.4, 0.55, 0.7].forEach((u, n) => { const i = idxDeS(sec.s0 + u * L), bb = base(i); pinos.push({ pos: ponto(i, -2.5 + (n % 2 ? 0.9 : -0.9), 0.6), raio: 0.22, meiaAltura: 0.6, q: bb.q }); });
       [0.3, 0.5, 0.7].forEach((u, n) => { const i = idxDeS(sec.s0 + u * L), bb = base(i); estacas.push({ base: ponto(i, 2.5, 0), N: bb.N, q: bb.q, raio: 0.5, meiaAltura: 0.62, periodo: 1.9 + 0.3 * n, fase: n * 1.1 }); });
     }
+    if (tr.ilha) {
+      // ilha: bloco alto no meio, de ponta arredondada (a ponta sorteia o lado de cada bolinha)
+      const { de, ate, largura } = tr.ilha, mA = 0.85, len = (ate - de) * L;
+      const iM = idxDeS(sec.s0 + ((de + ate) / 2) * L), iI = idxDeS(sec.s0 + de * L), iF2 = idxDeS(sec.s0 + ate * L), b = base(iM);
+      divisorias.push({ pos: ponto(iM, 0, mA), q: b.q, meio: [largura / 2, mA, len / 2], pontas: [ponto(iI, 0, mA), ponto(iF2, 0, mA)], raioPonta: largura / 2, qPonta: base(iI).q, ilha: true });
+      const W = b.w / 2, faixa = (W + largura / 2) / 2; // centro de cada caminho
+      ilhas.push({ s0: sec.s0 + de * L - largura / 2, s1: sec.s0 + ate * L + largura / 2, faixa });
+      // caminho da esquerda: catracas (cruzes giratórias; a ponta passa a 1,25 m da parede, mais que uma
+      // bolinha: ninguém fica prensado, mas quase todo mundo leva uma pá)
+      [0.24, 0.42, 0.6].forEach((u, n) => { const i = idxDeS(sec.s0 + u * L); moinhos.push({ pos: ponto(i, -faixa, 0.45), q: base(i).q, braco: W - faixa - 1.25, vel: (n % 2 ? -1 : 1) * 1.25, fase: n * 0.8 }); });
+      // caminho da direita: fileiras de bate-estacas desencontradas
+      [0.2, 0.33, 0.46, 0.59, 0.7].forEach((u, n) => {
+        const i = idxDeS(sec.s0 + u * L), bb = base(i);
+        for (const dx of n % 2 ? [-1.1, 1.1] : [-1.9, 0, 1.9]) estacas.push({ base: ponto(i, faixa + dx, 0), N: bb.N, q: bb.q, raio: 0.42, meiaAltura: 0.62, periodo: 2.0 + 0.25 * n, fase: n * 1.1 + dx * 0.5 });
+      });
+    }
+    if (tr.flipers) tr.flipers.forEach((u, n) => {
+      // par de flíperes: em repouso apontam para dentro e para trás (desviam); a cada ciclo giram para a frente
+      // e lançam quem estiver ao lado. O eixo fica a 1,2 m da parede: sobra uma passagem livre rente à parede
+      // e outra no meio (nenhum "V" onde a bolinha fique presa)
+      const i = idxDeS(sec.s0 + u * L), b = base(i), W = b.w / 2;
+      for (const lado of [-1, 1]) flipers.push({ pivo: ponto(i, lado * (W - 1.2), 0.36), q: b.q, lado, meio: [1.1, 0.36, 0.16], periodo: 2.7 + 0.45 * n + (lado > 0 ? 0.35 : 0), fase: n * 1.3 + (lado > 0 ? 1.1 : 0) });
+    });
+    if (tr.muralhas) tr.muralhas.forEach((u, n) => {
+      // muralha: estacas coladas de parede a parede; só as que estão perto do "vão" descem, e o vão corre de um
+      // lado para o outro. Quem chega com o vão longe espera; quem acerta o vão passa direto.
+      const i = idxDeS(sec.s0 + u * L), b = base(i), W = b.w / 2, passo = 0.8;
+      const nP = Math.floor((2 * W - 0.9) / passo) + 1, x0 = -((nP - 1) * passo) / 2;
+      for (let j = 0; j < nP; j++) {
+        const lx = x0 + j * passo;
+        estacas.push({ base: ponto(i, lx, 0), N: b.N, q: b.q, raio: 0.36, meiaAltura: 0.42, onda: { lx, A: W - 1.0, T: 3.2 + n * 0.8, fase: n * 2.1, folga: 1.0, rampa: 1.0 } });
+      }
+    });
     if (tr.estacas) tr.estacas.forEach((u, n) => {
       const i = idxDeS(sec.s0 + u * L), b = base(i);
       for (const lx of n % 2 ? [-1.6, 1.6] : [-2.8, 0, 2.8]) {
@@ -543,6 +585,8 @@ export function construirPista(opts = {}) {
       const ang = Math.atan2(f.entrada[2] - f.centro[2], f.entrada[0] - f.centro[0]) + lx * 0.2, r = f.Rr - 1.4;
       return [f.centro[0] + Math.cos(ang) * r, f.prof(r) + RAIO_BOLA + 0.4, f.centro[2] + Math.sin(ang) * r];
     }
+    const il = ilhas.find((x) => sx > x.s0 && sx < x.s1);
+    if (il) lx = (lx >= 0 ? 1 : -1) * il.faixa;
     const i = idxDeS(sx); return ponto(i, lx, RAIO_BOLA + 0.4);
   }
   function quadro(sx) {
@@ -555,7 +599,7 @@ export function construirPista(opts = {}) {
   return {
     DS, N, comprimento: info[N - 1].s, secoes: secoes.map((x) => ({ nome: x.nome, s0: x.s0, s1: x.s1, funil: !!x.funil })),
     eixo: C, tangente: Tg, lado: R, normal: Nn, info, runs,
-    desenho, colisao, funis, saltos, pinos, dentes, helices, pistoes, rebatedores, defletores, martelos, estacas, paredes, cortinas, moinhos, divisorias,
+    desenho, colisao, funis, saltos, pinos, dentes, helices, pistoes, rebatedores, defletores, martelos, estacas, paredes, cortinas, moinhos, divisorias, flipers, ilhas,
     portao, chegada, fundo, grade, sPortao, progresso, pontoSeguro, quadro, PAREDE,
   };
 }
