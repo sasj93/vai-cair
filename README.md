@@ -148,6 +148,28 @@ Se as bolinhas empilham em arco sobre o buraco, o funil se desentope sozinho:
 - `node tools/perfil-corrida.mjs [semente]`: tempo e travamentos por trecho.
 - `node tools/medir-emocao.mjs [corridas] [processos] [semente]`: muitas corridas em paralelo; liderança, viradas e travamentos.
 
+## Resubol (o outro jogo)
+
+`resubol.html`. Você escolhe um time, e o Resubol decide no campinho os jogos que faltam para ele no Brasileirão (os jogos de verdade, com os adversários e o mando de campo reais). No fim, um botão leva esses placares para o simulador do site, que recalcula as chances de rebaixamento com eles. Também dá para jogar amistosos contra qualquer time (não contam para a tabela).
+
+**O campinho, visto de cima:**
+
+- Cercado de paredes. Embaixo, o gol do seu time (um buraco na parede); em cima, o gol do adversário. O buraco tem 3 m, para uma bola de 1 m.
+- A bola entra com força por um canhão no meio de uma das laterais e vai batendo nas paredes até achar um gol. Ela nunca para: abaixo de uma velocidade mínima ganha embalo.
+- As paredes vão ficando onduladas: três ondas por parede, que andam e são sorteadas a cada partida. Cada batida manda a bola para um lugar diferente. Perto dos gols e dos cantos a parede fica reta, então o buraco continua limpo.
+- Os cantos são cortados (a bola nunca fica presa no canto) e as traves são redondas: dá bola na trave.
+- Nas laterais, as arquibancadas com as duas torcidas nas cores dos times. Quando sai gol, a torcida de quem marcou pula.
+
+**Sempre tem vencedor:** cada jogo tem 30 s de bola rolando (o relógio para na comemoração do gol). Se ainda está 0 a 0 depois dos 12 s, os gols vão abrindo devagar. Empatou aos 30 s: gol de ouro, com os gols mais largos, até alguém marcar.
+
+**Calibrado em 2 000 partidas** (`node tools/testar-resubol.mjs`):
+
+- 2,2 gols por jogo em média; placares mais comuns 1–0 (42%), 2–1 (26%), 2–0 (17%), 3–0, 3–2;
+- 3% chegam 0 a 0 aos 30 s; 18% vão ao gol de ouro, que dura 5 s (mediana);
+- o campo é simétrico: cada lado vence ~50%.
+
+**Física:** própria, 2D, em `js/resubol/fisica.js` (roda no Node para os testes): bola contra segmentos de parede que se mexem (a velocidade da parede entra no quique), traves, passo de 1/480 s.
+
 ## Testar o ao vivo sem jogo rolando
 
 No console do navegador:
@@ -170,11 +192,13 @@ js/charts.js          gráficos SVG (escala fixa 0–100%)
 js/app.js             telas, simulador, ao vivo
 js/snapshot.js        retrato dos dados (gerado)
 corrida.html          Queda Livre 2027 (jogo 3D)
+resubol.html          Resubol (campinho de paredes onduladas)
+js/resubol/           fisica.js (física 2D do campinho), jogo.js (three.js, partidas, painel)
 js/corrida/           pista.js (geometria), fisica.js (Rapier), jogo.js (three.js, câmera, tabela)
 vendor/               three.js r187 (MIT) e Rapier 0.21 (Apache-2.0), servidos localmente
 fonts/                Big Shoulders Display, Barlow, Barlow Condensed (OFL, hospedadas aqui)
 img/escudos/          escudos dos clubes (origem em img/escudos/FONTE.md)
-tools/                atualizar-dados.mjs, testar-motor.mjs, testar-corrida.mjs, perfil-corrida.mjs, medir-emocao.mjs
+tools/                atualizar-dados.mjs, testar-motor.mjs, testar-corrida.mjs, perfil-corrida.mjs, medir-emocao.mjs, testar-resubol.mjs
 ```
 
 `node tools/testar-motor.mjs` roda o motor com os dados reais no terminal (chances, cenários e tempos).

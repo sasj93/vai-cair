@@ -1,0 +1,142 @@
+/* Resubol — mesmo mundo do placar: chapa verde, placas creme, âmbar só para o que está ao vivo,
+   vermelho só para o Z4. O campo é sagrado: placar acima, controles abaixo, time e jogos à direita. */
+
+body.resubol { height: 100vh; height: 100dvh; overflow: hidden; }
+body.resubol .crown { position: relative; }
+
+.arena {
+  flex: 1; min-height: 0; display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "placar painel" "campo painel" "ctrl painel";
+  column-gap: 4px; background: var(--plate);
+}
+
+/* ---------- placar ---------- */
+.placar { grid-area: placar; min-width: 0; display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: var(--board); }
+.mini-logo { display: none; font: 900 18px/1 var(--f-display); color: var(--plate); text-decoration: none; white-space: nowrap; }
+.mini-logo b { color: var(--z4-soft); }
+.marcador { flex: none; display: flex; align-items: center; gap: 10px; }
+.marcador .lado { display: flex; align-items: center; gap: 8px; font: 800 22px/1 var(--f-display); letter-spacing: .02em; text-transform: uppercase; color: var(--plate); min-width: 64px; }
+.marcador .eles { justify-content: flex-end; }
+.marcador img { width: 30px; height: 30px; object-fit: contain; }
+.marcador img:not([src]) { visibility: hidden; }
+.gols { display: flex; align-items: center; background: var(--plate); color: var(--ink); padding: 2px 10px 0; }
+.gols b { font: 900 34px/1.1 var(--f-display); min-width: 24px; text-align: center; }
+.gols i { font: 700 18px/1 var(--f-cond); font-style: normal; color: var(--ink-2); padding: 0 6px; }
+.gols.pulsa { animation: pulsa .7s var(--drop); }
+@keyframes pulsa { 0% { background: var(--lamp); transform: scale(1.12); } 100% { background: var(--plate); transform: none; } }
+.relogio { flex: none; font: 900 26px/1 var(--f-display); color: var(--plate); min-width: 62px; text-align: center; padding: 6px 8px 4px; box-shadow: inset 0 0 0 2px var(--rule-strong); }
+.relogio.ao-vivo { box-shadow: inset 0 0 0 2px var(--lamp); color: var(--lamp); }
+.relogio.ouro { background: var(--lamp); color: var(--ink); box-shadow: none; }
+.aviso { margin-left: auto; min-width: 0; display: flex; justify-content: flex-end; }
+.aviso b { display: block; min-width: 0; max-width: 100%; background: var(--plate); color: var(--ink); font: 900 21px/1.05 var(--f-display); text-transform: uppercase; padding: 7px 12px 5px; box-shadow: inset 0 4px 0 var(--lamp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aviso.in b { animation: avisoEntra .4s var(--ease) both; }
+.aviso.gol b { background: var(--lamp); box-shadow: none; }
+@keyframes avisoEntra { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- campo ---------- */
+.campo { grid-area: campo; position: relative; min-width: 0; min-height: 0; background: var(--crown); overflow: hidden; }
+#palco { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.carregando { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: var(--crown); color: var(--on-board-2); font: 600 18px var(--f-cond); letter-spacing: .08em; text-transform: uppercase; text-align: center; padding: 24px; }
+.carregando .lamp-row i { background: var(--lamp); animation: lamp 1.2s steps(1) infinite; }
+.carregando[hidden] { display: none; }
+.carregando code { font-family: ui-monospace, Consolas, monospace; text-transform: none; color: var(--on-board); }
+
+/* ---------- controles ---------- */
+.controles { grid-area: ctrl; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: var(--board); }
+.controles .btn { padding: 10px 18px; font-size: 15px; min-width: 140px; justify-content: center; }
+.controles .btn[disabled] { opacity: .4; }
+.controles .seg button { padding: 8px 12px; font-size: 14px; }
+.dica { margin-left: auto; max-width: 52ch; font-size: 13px; line-height: 1.3; color: var(--on-board-2); text-align: right; }
+.controles button:focus-visible, .painel button:focus-visible, .painel select:focus-visible, .painel a:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
+
+/* ---------- painel ---------- */
+.painel { grid-area: painel; min-height: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--board); padding: 14px 14px 20px; }
+.painel h2 { font: 900 28px/1 var(--f-display); text-transform: uppercase; }
+.painel .sub { font-size: 14px; color: var(--on-board-2); margin-top: 6px; }
+.painel h3 { font: 700 14px/1 var(--f-cond); letter-spacing: .12em; text-transform: uppercase; color: var(--on-board-3); margin: 20px 0 8px; }
+.grade-times { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+.grade-times button { display: grid; justify-items: center; gap: 4px; padding: 10px 4px 8px; background: var(--plate); color: var(--ink); border: 0; cursor: pointer; font: 700 13px/1 var(--f-cond); letter-spacing: .04em; text-transform: uppercase; transition: background .15s, transform .15s var(--ease); }
+.grade-times button:hover { background: #fff; transform: translateY(-2px); }
+.grade-times img { width: 34px; height: 34px; object-fit: contain; }
+.grade-times .z4 { box-shadow: inset 0 -4px 0 var(--z4); }
+.meu { display: flex; align-items: center; gap: 12px; }
+.meu img { width: 52px; height: 52px; object-fit: contain; }
+.meu .nome { font: 900 30px/1 var(--f-display); text-transform: uppercase; }
+.meu .pos { font: 600 14px/1.2 var(--f-cond); letter-spacing: .06em; text-transform: uppercase; color: var(--on-board-2); margin-top: 4px; }
+.meu .pos.z4 { color: var(--z4-soft); }
+.trocar { margin-left: auto; background: none; border: 0; color: var(--on-board-2); font: 600 13px/1 var(--f-cond); letter-spacing: .08em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 2px; }
+.trocar:hover { color: var(--on-board); }
+.jogos { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.jogos li { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 8px; background: var(--plate); color: var(--ink); padding: 8px 10px; }
+.jogos li.atual { box-shadow: inset 0 0 0 3px var(--lamp); }
+.jogos .data { font: 600 12px/1.15 var(--f-cond); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); }
+.jogos .confronto { display: flex; align-items: center; gap: 6px; min-width: 0; font: 700 15px/1 var(--f-cond); text-transform: uppercase; letter-spacing: .03em; }
+.jogos .confronto img { width: 22px; height: 22px; object-fit: contain; flex: none; }
+.jogos .confronto span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jogos .res { font: 900 18px/1 var(--f-display); white-space: nowrap; }
+.jogos .res.v { color: #1d7a45; }
+.jogos .res.d { color: var(--z4); }
+.jogos .res.pend { font: 600 12px/1 var(--f-cond); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.resumo { margin-top: 14px; background: var(--plate); color: var(--ink); padding: 14px; box-shadow: inset 0 4px 0 var(--lamp); }
+.resumo b { font: 900 26px/1 var(--f-display); text-transform: uppercase; display: block; }
+.resumo p { font-size: 14px; color: var(--ink-2); margin-top: 6px; }
+.resumo .btn { margin-top: 12px; background: var(--ink); color: var(--plate); }
+.resumo .btn:hover { background: #12382a; }
+.amistoso { display: flex; gap: 6px; }
+.amistoso select { flex: 1; min-width: 0; font: 700 15px/1 var(--f-cond); text-transform: uppercase; letter-spacing: .04em; background: var(--plate); color: var(--ink); border: 0; padding: 9px 8px; }
+.amistoso .btn { flex: none; padding: 9px 12px; font-size: 14px; }
+.nota { font-size: 13px; color: var(--on-board-3); margin-top: 8px; }
+
+/* ---------- telas médias ---------- */
+@media (max-width: 1180px) {
+  .arena { grid-template-columns: minmax(0, 1fr) 320px; }
+  .dica { display: none; }
+  .marcador .lado { font-size: 19px; min-width: 54px; }
+}
+
+/* ---------- celular ---------- */
+@media (max-width: 960px), (max-height: 560px) {
+  body.resubol .crown { display: none; }
+  .mini-logo { display: inline-block; }
+  .placar { gap: 8px; padding: max(6px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) 6px max(8px, env(safe-area-inset-left, 0px)); }
+  .marcador { gap: 6px; }
+  .marcador .lado { font-size: 16px; min-width: 0; gap: 5px; }
+  .marcador img { width: 22px; height: 22px; }
+  .gols b { font-size: 26px; min-width: 18px; }
+  .relogio { font-size: 18px; min-width: 46px; padding: 4px 6px 2px; }
+  .aviso b { font-size: 14px; padding: 5px 8px 3px; box-shadow: inset 0 3px 0 var(--lamp); }
+  .aviso.gol b { box-shadow: none; }
+  .controles { gap: 8px; padding: 6px 8px; }
+  .controles .btn { min-width: 0; flex: 1; padding: 10px 12px; }
+  .dica { display: none; }
+}
+@media (max-width: 960px) and (orientation: portrait) {
+  .arena {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto 34dvh;
+    grid-template-areas: "placar" "campo" "ctrl" "painel";
+  }
+  .mini-logo { display: none; }
+  .aviso { display: none; }
+  .placar { justify-content: space-between; }
+  .painel { border-top: 4px solid var(--plate); padding: 10px 10px 16px; }
+  .painel h2 { font-size: 22px; }
+  .grade-times { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .grade-times img { width: 28px; height: 28px; }
+  .meu img { width: 40px; height: 40px; }
+  .meu .nome { font-size: 24px; }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .arena {
+    grid-template-columns: minmax(0, 1fr) calc(260px + env(safe-area-inset-right, 0px));
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "campo painel" "placar painel";
+  }
+  .controles { display: none; }
+  .painel { padding-right: max(10px, env(safe-area-inset-right, 0px)); }
+  .painel .jogar-movel { display: flex; }
+}
+.jogar-movel { display: none; margin-top: 10px; }
+.jogar-movel .btn { flex: 1; justify-content: center; }

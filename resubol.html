@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resubol — Vai Cair!</title>
+<meta name="description" content="Escolha seu time e decida no Resubol os jogos que faltam no Brasileirão: a bola entra pela lateral e vai batendo nas paredes onduladas até achar um gol. 30 segundos por jogo, sempre com vencedor.">
+<meta name="theme-color" content="#0A1F17">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/style.css?v=20261127r">
+<link rel="stylesheet" href="css/resubol.css?v=20261127r">
+</head>
+<body class="resubol">
+<header class="crown">
+  <div class="crown-in">
+    <a class="logo" href="index.html#/" aria-label="Vai Cair! — início">VAI CAIR<b>!</b></a>
+    <nav class="nav" aria-label="Seções">
+      <a href="index.html#/">Quem cai</a>
+      <a href="index.html#/tabela">Tabela</a>
+      <a href="index.html#/simulador">Simulador</a>
+      <a href="index.html#/jogos">Jogos</a>
+      <a href="corrida.html">Queda Livre</a>
+      <a href="resubol.html" aria-current="page">Resubol</a>
+      <a href="index.html#/metodo">Como calculamos</a>
+    </nav>
+  </div>
+</header>
+
+<div class="arena">
+  <!-- placar: fica acima do campo, nunca por cima dele -->
+  <header class="placar" aria-live="polite">
+    <a class="mini-logo" href="index.html#/" aria-label="Vai Cair! — voltar ao site">VAI CAIR<b>!</b></a>
+    <h1 class="sr">Resubol</h1>
+    <div class="marcador">
+      <span class="lado nos"><img id="escudo-nos" alt=""><span id="sigla-nos">—</span></span>
+      <span class="gols"><b id="gols-nos">0</b><i>×</i><b id="gols-eles">0</b></span>
+      <span class="lado eles"><span id="sigla-eles">—</span><img id="escudo-eles" alt=""></span>
+    </div>
+    <span class="relogio" id="relogio">0:30</span>
+    <div class="aviso" id="aviso"><b>Escolha seu time</b></div>
+  </header>
+
+  <section class="campo" aria-label="Campinho do Resubol, visto de cima">
+    <canvas id="palco"></canvas>
+    <div class="carregando" id="carregando" role="status"><div class="lamp-row" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><p>Montando o campinho…</p></div>
+  </section>
+
+  <div class="controles" role="toolbar" aria-label="Partida">
+    <button class="btn" id="jogar" disabled>Jogar</button>
+    <div class="seg" role="group" aria-label="Velocidade">
+      <button data-vel="1" aria-pressed="true">1×</button>
+      <button data-vel="2" aria-pressed="false">2×</button>
+      <button data-vel="4" aria-pressed="false">4×</button>
+    </div>
+    <p class="dica">Seu gol é o de baixo. A bola entra pela lateral e vai batendo até achar um gol. 30 segundos; empatou, gol de ouro.</p>
+  </div>
+
+  <aside class="painel" aria-label="Seu time e os jogos">
+    <div id="painel"></div>
+  </aside>
+</div>
+
+<noscript><p class="noscript">O Resubol precisa de JavaScript e WebGL.</p></noscript>
+<script>
+  setTimeout(function () {
+    if (!window.__resubolOk) {
+      var c = document.getElementById("carregando");
+      if (c) c.innerHTML = location.protocol === "file:"
+        ? "<p><b>Abra pelo servidor local.</b> Na pasta do projeto rode <code>python -m http.server 8737</code> e acesse 127.0.0.1:8737/resubol.html.</p>"
+        : "<p>Não deu para iniciar o 3D. Seu navegador precisa de WebGL.</p>";
+    }
+  }, 6000);
+</script>
+<script src="js/snapshot.js?v=20261127r"></script>
+<script src="js/data.js?v=20261127r"></script>
+<script type="module" src="js/resubol/jogo.js?v=20261127r"></script>
+</body>
+</html>
